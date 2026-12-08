@@ -24,6 +24,15 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       ADMIN_KEY: ${ADMIN_KEY}
       NODE_ENV: production
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-}
+      FC_BATCH: ${FC_BATCH:-2026-12-17}
+      FC_SEATS: ${FC_SEATS:-24}
+      FC_BATCH_NO: ${FC_BATCH_NO:-01}
+      SP_ENDPOINT: ${SP_ENDPOINT}
+      SP_USERNAME: ${SP_USERNAME}
+      SP_PASSWORD: ${SP_PASSWORD}
+      SP_PREFIX: ${SP_PREFIX}
     # ports:
     #   - "3000:3000"
     depends_on:

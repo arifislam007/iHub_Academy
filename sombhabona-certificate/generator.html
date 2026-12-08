@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate Generator - Sombhabona Learning and Innovation Hub</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f0; color: #1d2b22; }
+    header { background: #0E5A30; color: #fff; padding: 16px 24px; font-weight: 700; font-size: 18px; }
+    main { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; }
+    form { flex: 1 1 280px; max-width: 360px; background: #fff; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+    input { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid #c9cfc6; border-radius: 8px; }
+    .row { display: flex; gap: 10px; } .row label { flex: 1; }
+    button { font: inherit; font-weight: 700; padding: 12px; border-radius: 8px; border: 0; cursor: pointer; min-height: 44px; }
+    .primary { background: #0E5A30; color: #fff; } .secondary { background: #FFD54A; color: #0E3B22; }
+    .preview { flex: 999 1 560px; min-width: 0; }
+    .frame-box { width: 100%; aspect-ratio: 1123 / 794; position: relative; overflow: hidden; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.12); background: #fff; }
+    iframe { position: absolute; top: 0; left: 0; width: 1123px; height: 794px; border: 0; transform-origin: 0 0; }
+    .hint { font-size: 13px; color: #55635a; margin: 0; }
+  </style>
+</head>
+<body>
+  <header>Sombhabona Learning and Innovation Hub — Certificate Generator</header>
+  <main>
+    <form id="f">
+      <label>Student name <input name="name" required maxlength="60" placeholder="e.g. Rahim Uddin"></label>
+      <label>Serial No <input name="serial" maxlength="30" placeholder="e.g. SLIH-2026-001"></label>
+      <div class="row">
+        <label>From <input name="from" maxlength="20" placeholder="17 Dec 2026"></label>
+        <label>To <input name="to" maxlength="20" placeholder="23 Dec 2026"></label>
+      </div>
+      <div class="row">
+        <label>Batch No <input name="batch" maxlength="10" placeholder="01"></label>
+        <label>Issue date <input name="date" maxlength="20" placeholder="24 Dec 2026"></label>
+      </div>
+      <button type="button" class="secondary" id="preview">Update preview</button>
+      <button type="submit" class="primary">Download / Print PDF</button>
+      <p class="hint">In the print dialog choose “Save as PDF”, paper A4, landscape, margins None, and turn on “Background graphics”.</p>
+    </form>
+
+    <section class="preview">
+      <div class="frame-box" id="box"><iframe id="frame" title="Certificate preview" src="certificate.html"></iframe></div>
+    </section>
+  </main>
+
+  <script>
+    var form = document.getElementById('f');
+    var frame = document.getElementById('frame');
+    var box = document.getElementById('box');
+
+    function query(extra) {
+      var p = new URLSearchParams();
+      new FormData(form).forEach(function (v, k) { if (String(v).trim()) p.set(k, String(v).trim()); });
+      if (extra) Object.keys(extra).forEach(function (k) { p.set(k, extra[k]); });
+      return 'certificate.html?' + p.toString();
+    }
+    function scale() { frame.style.transform = 'scale(' + (box.clientWidth / 1123) + ')'; }
+    window.addEventListener('resize', scale); scale();
+
+    document.getElementById('preview').addEventListener('click', function () { frame.src = query(); });
+    form.addEventListener('input', function () { clearTimeout(window.__t); window.__t = setTimeout(function () { frame.src = query(); }, 400); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      window.open(query({ print: '1' }), '_blank');
+    });
+  </script>
+</body>
+</html>

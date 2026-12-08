@@ -1,11 +1,12 @@
+// Load .env before any module below reads process.env
+import 'dotenv/config';
 import crypto from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import pg from 'pg';
-import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
-
-dotenv.config();
+import { registerFreeCourseRoutes, FC_SCHEMA_SQL } from './freeCourse.js';
+import { isShurjoPayConfigured } from './shurjopay.js';
 
 const { Pool } = pg;
 const app = express();
@@ -212,6 +213,9 @@ app.post('/api/contacts', submitLimiter, async (req, res) => {
   }
 });
 
+// Free Computer Course campaign (registration, shurjoPay, certificates)
+registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter, escapeCsv });
+
 // Unknown API routes
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' });
@@ -237,6 +241,14 @@ app.use((err, req, res, next) => {
     }
 
     await waitForDatabase();
+    // Create campaign tables on existing databases too (init.sql only runs on a fresh volume)
+    await pool.query(FC_SCHEMA_SQL);
+    if (!isShurjoPayConfigured()) {
+      console.warn('SP_USERNAME / SP_PASSWORD not set: online payment for the free course is disabled.');
+    }
+    if (process.env.NODE_ENV === 'production' && !process.env.PUBLIC_SITE_URL) {
+      console.warn('PUBLIC_SITE_URL is not set: shurjoPay return URLs will point to localhost.');
+    }
 
     app.listen(port, () => {
       console.log(`Skill Academy API running on port ${port}`);

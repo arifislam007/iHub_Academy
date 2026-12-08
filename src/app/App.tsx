@@ -8,17 +8,31 @@ import { Contact } from "./components/Contact";
 import Admin from "./components/Admin";
 import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { FreeComputerCourse } from "./components/FreeComputerCourse";
+import { CertificateVerify } from "./components/CertificateVerify";
+import { FREE_COURSE_HASH, VERIFY_HASH, hashRoute } from "./lib/freeCourse";
 import { useEffect, useState } from "react";
 import { MotionConfig } from "motion/react";
 
 export default function App() {
-  const [showAdmin, setShowAdmin] = useState(typeof window !== 'undefined' && window.location.hash === '#admin');
+  // Standalone pages live on their own hash; anything else is a section of the main site
+  const [route, setRoute] = useState(() => (typeof window !== 'undefined' ? hashRoute(window.location.hash) : ''));
 
   useEffect(() => {
-    const onHash = () => setShowAdmin(window.location.hash === '#admin');
+    const onHash = () => setRoute(hashRoute(window.location.hash));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  const showAdmin = route === '#admin';
+
+  if (route === FREE_COURSE_HASH || route === VERIFY_HASH) {
+    return (
+      <MotionConfig reducedMotion="user">
+        {route === FREE_COURSE_HASH ? <FreeComputerCourse /> : <CertificateVerify />}
+      </MotionConfig>
+    );
+  }
 
   return (
     // Respect the OS "reduce motion" setting for all motion animations

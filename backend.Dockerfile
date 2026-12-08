@@ -7,7 +7,7 @@ WORKDIR /app
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY backend/server.js ./
+COPY backend/*.js ./
 
 # Run as the unprivileged user that ships with the node image
 USER node

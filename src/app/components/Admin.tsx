@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FreeCourseAdmin } from './FreeCourseAdmin';
 
 type ContactRow = {
   id: number;
@@ -25,6 +26,7 @@ export function Admin() {
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<'contacts' | 'free-course'>('free-course');
 
   // Clean up a key saved to sessionStorage by earlier versions of this page
   useEffect(() => {
@@ -96,7 +98,7 @@ export function Admin() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-shonar">Admin Panel</p>
-            <h1 className="mt-2 text-3xl font-bold text-ink">Saved Contacts</h1>
+            <h1 className="mt-2 text-3xl font-bold text-ink">{tab === 'contacts' ? 'Saved Contacts' : 'Free Computer Course'}</h1>
           </div>
           <a href="#home" className="brand-button-secondary">
             Back to site
@@ -139,19 +141,38 @@ export function Admin() {
             )}
           </form>
 
+          {isAuthorized && (
+            <div role="tablist" className="mb-5 flex gap-2 border-b border-ink/10">
+              {([['free-course', 'Free course registrations'], ['contacts', 'Contacts']] as const).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`-mb-px border-b-2 px-4 py-2 font-semibold ${tab === id ? 'border-shonar text-shonar' : 'border-transparent text-ink/60 hover:text-ink'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isAuthorized && tab === 'free-course' && <FreeCourseAdmin adminKey={key} />}
+
           {error && (
             <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {error}
             </div>
           )}
 
-          {isAuthorized && (
+          {isAuthorized && tab === 'contacts' && (
             <p className="mb-3 text-sm text-ink/70">
               Showing the {contacts.length} most recent submission{contacts.length === 1 ? '' : 's'} (up to 100). Use CSV for the full list.
             </p>
           )}
 
-          <div className="max-h-[70vh] overflow-auto rounded-xl border border-ink/10">
+          <div className={`max-h-[70vh] overflow-auto rounded-xl border border-ink/10 ${isAuthorized && tab !== 'contacts' ? 'hidden' : ''}`}>
             <table className="w-full min-w-[720px] table-fixed text-sm">
               <thead className="sticky top-0 bg-mint text-ink">
                 <tr>

@@ -211,6 +211,13 @@
     @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-ink/15 bg-white px-6 py-3 font-semibold text-ink transition-all duration-300 hover:-translate-y-0.5 hover:border-shonar hover:text-shonar;
   }
 
+  /* Bangla pages: the display/body fonts have no Bangla glyphs */
+  .font-bangla,
+  .font-bangla :is(h1, h2, h3, h4, h5, h6) {
+    font-family: 'Hind Siliguri', var(--font-body);
+    letter-spacing: 0;
+  }
+
   .form-field {
     @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3.5 text-ink placeholder:text-ink/55 transition-all focus:border-shonar focus:outline-none focus:ring-4 focus:ring-shonar/15;
   }
