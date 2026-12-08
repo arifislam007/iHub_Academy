@@ -29,10 +29,15 @@ services:
       FC_BATCH: ${FC_BATCH:-2026-12-17}
       FC_SEATS: ${FC_SEATS:-24}
       FC_BATCH_NO: ${FC_BATCH_NO:-01}
-      SP_ENDPOINT: ${SP_ENDPOINT}
-      SP_USERNAME: ${SP_USERNAME}
-      SP_PASSWORD: ${SP_PASSWORD}
-      SP_PREFIX: ${SP_PREFIX}
+      SHURJOPAY_BASE_URL: ${SHURJOPAY_BASE_URL:-}
+      SHURJOPAY_USERNAME: ${SHURJOPAY_USERNAME:-}
+      SHURJOPAY_PASSWORD: ${SHURJOPAY_PASSWORD:-}
+      SHURJOPAY_PREFIX: ${SHURJOPAY_PREFIX:-}
+      # Older SP_* names still work if SHURJOPAY_* are not set
+      SP_ENDPOINT: ${SP_ENDPOINT:-}
+      SP_USERNAME: ${SP_USERNAME:-}
+      SP_PASSWORD: ${SP_PASSWORD:-}
+      SP_PREFIX: ${SP_PREFIX:-}
     # ports:
     #   - "3000:3000"
     depends_on:

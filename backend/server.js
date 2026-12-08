@@ -6,7 +6,7 @@ import cors from 'cors';
 import pg from 'pg';
 import rateLimit from 'express-rate-limit';
 import { registerFreeCourseRoutes, FC_SCHEMA_SQL } from './freeCourse.js';
-import { isShurjoPayConfigured } from './shurjopay.js';
+import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
 const app = express();
@@ -244,7 +244,9 @@ app.use((err, req, res, next) => {
     // Create campaign tables on existing databases too (init.sql only runs on a fresh volume)
     await pool.query(FC_SCHEMA_SQL);
     if (!isShurjoPayConfigured()) {
-      console.warn('SP_USERNAME / SP_PASSWORD not set: online payment for the free course is disabled.');
+      console.warn('SP_USERNAME / SP_PASSWORD (or SHURJOPAY_USERNAME / SHURJOPAY_PASSWORD) not set: online payment for the free course is disabled.');
+    } else {
+      console.log(`shurjoPay enabled: ${SP_ENDPOINT} (prefix ${SP_PREFIX})`);
     }
     if (process.env.NODE_ENV === 'production' && !process.env.PUBLIC_SITE_URL) {
       console.warn('PUBLIC_SITE_URL is not set: shurjoPay return URLs will point to localhost.');

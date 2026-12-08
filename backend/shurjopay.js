@@ -1,10 +1,17 @@
 // Minimal shurjoPay v2 client: token -> secret-pay (checkout URL) -> verification.
 // Docs: https://shurjopay.com.bd/developers
 
-const ENDPOINT = (process.env.SP_ENDPOINT || 'https://sandbox.shurjopayment.com').replace(/\/+$/, '');
-const USERNAME = process.env.SP_USERNAME || '';
-const PASSWORD = process.env.SP_PASSWORD || '';
-export const SP_PREFIX = process.env.SP_PREFIX || 'NOK';
+// Reads SHURJOPAY_* names first, then the older SP_* names. Placeholder values are ignored.
+const env = (...names) =>
+  names
+    .map((n) => (process.env[n] || '').trim())
+    .find((v) => v && !v.startsWith('replace_with')) || '';
+
+const ENDPOINT = (env('SHURJOPAY_BASE_URL', 'SP_ENDPOINT') || 'https://sandbox.shurjopayment.com').replace(/\/+$/, '');
+const USERNAME = env('SHURJOPAY_USERNAME', 'SP_USERNAME');
+const PASSWORD = env('SHURJOPAY_PASSWORD', 'SP_PASSWORD');
+export const SP_PREFIX = env('SHURJOPAY_PREFIX', 'SP_PREFIX') || 'NOK';
+export const SP_ENDPOINT = ENDPOINT;
 
 // sp_code values returned by /api/verification
 export const SP_CODES = {
