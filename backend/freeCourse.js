@@ -13,10 +13,38 @@ export const FC_CONFIG = {
   courseNameBn: '৭ দিনের বেসিক কম্পিউটার প্রশিক্ষণ',
 };
 
-const SITE_URL = (process.env.PUBLIC_SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const trimUrl = (u) => (u || '').trim().replace(/\/+$/, '');
+const isLocalUrl = (u) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(u);
+const CONFIGURED_SITE_URL = trimUrl(process.env.PUBLIC_SITE_URL);
+const CONFIGURED_API_URL = trimUrl(process.env.PUBLIC_API_URL);
+
+// The address the visitor actually used (nginx forwards Host; the outer TLS proxy sets X-Forwarded-Proto)
+function requestOrigin(req) {
+  const host = req.get('host') || '';
+  return /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${req.protocol}://${host}` : '';
+}
+
+/**
+ * Public site URL: PUBLIC_SITE_URL, unless it is missing or still points at localhost
+ * while the site is being used on a real domain (a common deploy slip). Then use that domain.
+ */
+function siteUrl(req) {
+  const origin = requestOrigin(req);
+  if (CONFIGURED_SITE_URL && !(isLocalUrl(CONFIGURED_SITE_URL) && origin && !isLocalUrl(origin))) {
+    return CONFIGURED_SITE_URL;
+  }
+  return origin || CONFIGURED_SITE_URL || 'http://localhost:5173';
+}
+
 // Where shurjoPay sends the student back. Same origin as the site in production (nginx proxies /api).
-const API_URL = (process.env.PUBLIC_API_URL || SITE_URL).replace(/\/+$/, '');
-const RETURN_URL = `${API_URL}/api/free-course/payment/return`;
+function returnUrl(req) {
+  const origin = requestOrigin(req);
+  const api =
+    CONFIGURED_API_URL && !(isLocalUrl(CONFIGURED_API_URL) && origin && !isLocalUrl(origin))
+      ? CONFIGURED_API_URL
+      : siteUrl(req);
+  return `${api}/api/free-course/payment/return`;
+}
 
 const LIMITS = { name: 100, location: 120 };
 const CERT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -343,8 +371,8 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
       const { checkoutUrl, spOrderId } = await createPayment({
         orderId: payment.order_id,
         amount: Number(payment.amount),
-        returnUrl: RETURN_URL,
-        cancelUrl: RETURN_URL,
+        returnUrl: returnUrl(req),
+        cancelUrl: returnUrl(req),
         customer: { name: registration.name, phone: registration.phone, address: registration.location },
         clientIp: req.ip,
       });
@@ -367,7 +395,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
 
   // shurjoPay redirects the student here (both return_url and cancel_url) with ?order_id=<sp_order_id>
   app.get('/api/free-course/payment/return', publicReadLimiter, async (req, res) => {
-    const back = (params) => res.redirect(303, `${SITE_URL}/#free-computer?${new URLSearchParams(params)}`);
+    const back = (params) => res.redirect(303, `${siteUrl(req)}/#free-computer?${new URLSearchParams(params)}`);
     const spOrderId = typeof req.query.order_id === 'string' ? req.query.order_id.trim().slice(0, 60) : '';
     if (!spOrderId) return back({ payment: 'failed' });
 
