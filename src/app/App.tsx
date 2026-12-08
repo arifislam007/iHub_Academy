@@ -11,15 +11,27 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { FreeComputerCourse } from "./components/FreeComputerCourse";
 import { CertificateVerify } from "./components/CertificateVerify";
 import { FREE_COURSE_HASH, VERIFY_HASH, hashRoute } from "./lib/freeCourse";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
+import { trackPixel } from "./lib/metaPixel";
 
 export default function App() {
   // Standalone pages live on their own hash; anything else is a section of the main site
   const [route, setRoute] = useState(() => (typeof window !== 'undefined' ? hashRoute(window.location.hash) : ''));
+  const routeRef = useRef(route);
 
   useEffect(() => {
-    const onHash = () => setRoute(hashRoute(window.location.hash));
+    const onHash = () => {
+      const next = hashRoute(window.location.hash);
+      // The pixel's own PageView covers the first load. Count switches to or from a
+      // standalone page here, but not scrolling between sections (#contact, #courses…)
+      const standalone = (r: string) => r === FREE_COURSE_HASH || r === VERIFY_HASH;
+      if (next !== routeRef.current && (standalone(next) || standalone(routeRef.current))) {
+        trackPixel('PageView');
+      }
+      routeRef.current = next;
+      setRoute(next);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);

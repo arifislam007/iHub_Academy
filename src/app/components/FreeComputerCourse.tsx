@@ -31,6 +31,7 @@ import {
   toBn,
   VERIFY_HASH,
 } from '../lib/freeCourse';
+import { trackPixel, trackPurchaseOnce } from '../lib/metaPixel';
 
 type Stats = {
   seatsTotal: number;
@@ -121,6 +122,16 @@ export function FreeComputerCourse() {
   // Coming back from shurjoPay: show the result and drop the query from the address bar
   useEffect(() => {
     if (outcome?.kind === 'payment') {
+      if (outcome.status === 'paid') {
+        const key = outcome.regNo || 'unknown';
+        let amount = ADMISSION_FEE;
+        try {
+          amount = Number(sessionStorage.getItem(`fc_checkout_amount_${key}`)) || ADMISSION_FEE;
+        } catch {
+          // storage blocked: report the admission fee
+        }
+        trackPurchaseOnce(key, amount);
+      }
       window.history.replaceState(null, '', `${window.location.pathname}#free-computer`);
       setTimeout(scrollToForm, 100);
     }
@@ -154,7 +165,18 @@ export function FreeComputerCourse() {
         throw new Error(data.error || `রেজিস্ট্রেশন করা যায়নি। আবার চেষ্টা করুন অথবা ${HELPLINE} নম্বরে কল করুন।`);
       }
 
+      if (!data.existing) {
+        trackPixel('Lead', { content_name: 'Free Computer Course', value: total, currency: 'BDT' });
+      }
+
       if (payNow && typeof data.checkoutUrl === 'string' && data.checkoutUrl.startsWith('https://')) {
+        // Remember the amount so the Purchase event on return carries it
+        try {
+          if (data.regNo) sessionStorage.setItem(`fc_checkout_amount_${data.regNo}`, String(data.amount ?? total));
+        } catch {
+          // storage blocked: Purchase falls back to the admission fee
+        }
+        trackPixel('InitiateCheckout', { content_name: 'Free Computer Course', value: data.amount ?? total, currency: 'BDT' });
         // Keep the spinner while the browser leaves for shurjoPay
         window.location.assign(data.checkoutUrl);
         return;

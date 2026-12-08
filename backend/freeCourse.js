@@ -377,7 +377,13 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
         clientIp: req.ip,
       });
       await pool.query('UPDATE fc_payments SET sp_order_id = $2 WHERE id = $1', [payment.id, spOrderId]);
-      return res.status(201).json({ success: true, regNo: regNo(registration.id), checkoutUrl });
+      return res.status(201).json({
+        success: true,
+        regNo: regNo(registration.id),
+        existing: !registration.inserted,
+        amount: Number(payment.amount),
+        checkoutUrl,
+      });
     } catch (error) {
       console.error('Error starting shurjoPay payment:', error);
       await pool
