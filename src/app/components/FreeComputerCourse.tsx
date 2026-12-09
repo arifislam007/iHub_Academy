@@ -34,6 +34,11 @@ import {
 import { trackPixel, trackPurchaseOnce } from '../lib/metaPixel';
 
 type Stats = {
+  startDate: string | null;
+  endDate: string | null;
+  classTime: string;
+  orientationTime: string;
+  admissionOpen: boolean;
   seatsTotal: number;
   seatsTaken: number;
   seatsLeft: number;
@@ -49,6 +54,14 @@ type Outcome =
 const ADMISSION_FEE = 200;
 const CERTIFICATE_FEE = 100;
 const DEFAULT_SEATS = 24;
+const DEFAULT_CLASS_TIME = `সকাল ${toBn(10)}টা – দুপুর ${toBn(12)}টা`;
+const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+
+/** "2026-12-17" -> "১৭ ডিসেম্বর ২০২৬" (the batch start date set by the admin) */
+function bnDate(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${toBn(d)} ${BN_MONTHS[m - 1]} ${toBn(y)}`;
+}
 
 const MODULES = [
   { icon: Monitor, title: 'Basic Computer Literacy' },
@@ -140,6 +153,10 @@ export function FreeComputerCourse() {
   const seatsTotal = stats?.seatsTotal ?? DEFAULT_SEATS;
   const seatsLeft = stats?.seatsLeft;
   const onlinePayment = stats?.onlinePayment ?? true;
+  const admissionClosed = stats?.admissionOpen === false;
+  const startLabel = stats ? (stats.startDate ? bnDate(stats.startDate) : 'শীঘ্রই জানানো হবে') : '…';
+  // e.g. "১৭ ডিসেম্বর ২০২৬ সকাল ১০টায়" — used in the confirmation messages
+  const orientationWhen = stats?.startDate ? `${bnDate(stats.startDate)} ${stats.orientationTime}` : 'ওরিয়েন্টেশনের দিন';
   const total = ADMISSION_FEE + (certificate ? CERTIFICATE_FEE : 0);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -224,7 +241,7 @@ export function FreeComputerCourse() {
         <section className="bg-shonar text-white">
           <div className="section-shell grid gap-10 py-12 md:py-16 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
             <div>
-              <span className="inline-flex rounded-full bg-sunrise px-4 py-1.5 text-sm font-bold text-ink">ভর্তি চলছে!</span>
+              <span className={`inline-flex rounded-full px-4 py-1.5 text-sm font-bold ${admissionClosed ? "bg-white/90 text-red-700" : "bg-sunrise text-ink"}`}>{admissionClosed ? "ভর্তি এখন বন্ধ" : "ভর্তি চলছে!"}</span>
               <h1 className="mt-5 text-5xl font-bold leading-tight text-sunrise md:text-6xl">ফ্রি কম্পিউটার প্রশিক্ষণ</h1>
               <p className="mt-4 text-2xl font-semibold md:text-3xl">
                 প্রশিক্ষণ সম্পূর্ণ ফ্রি — শুধু ভর্তি ফি {toBn(ADMISSION_FEE)} টাকা
@@ -235,8 +252,8 @@ export function FreeComputerCourse() {
 
               <dl className="mt-7 grid gap-3 sm:grid-cols-3">
                 {[
-                  { icon: CalendarDays, label: 'ওরিয়েন্টেশন ক্লাস', value: `${toBn(17)} ডিসেম্বর ${toBn(2026)}` },
-                  { icon: Clock, label: 'সময়', value: `সকাল ${toBn(10)}টা – দুপুর ${toBn(12)}টা` },
+                  { icon: CalendarDays, label: 'ওরিয়েন্টেশন ক্লাস', value: startLabel },
+                  { icon: Clock, label: 'সময়', value: stats?.classTime || DEFAULT_CLASS_TIME },
                   { icon: Timer, label: 'মেয়াদ', value: `${toBn(7)} দিন` },
                 ].map((item) => (
                   <div key={item.label} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
@@ -351,9 +368,14 @@ export function FreeComputerCourse() {
 
             <div className="surface-card p-6 md:p-8">
               {outcome ? (
-                <OutcomeCard outcome={outcome} onReset={() => setOutcome(null)} />
+                <OutcomeCard outcome={outcome} onReset={() => setOutcome(null)} orientationWhen={orientationWhen} />
               ) : (
                 <form onSubmit={handleSubmit} noValidate={false} className="space-y-5">
+                  {admissionClosed && (
+                    <p role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 font-semibold text-amber-900">
+                      এই মুহূর্তে ভর্তি বন্ধ আছে। পরের ব্যাচের তথ্যের জন্য {toBn(HELPLINE)} নম্বরে কল করুন।
+                    </p>
+                  )}
                   <div>
                     <label htmlFor="fc-name" className="mb-1.5 block font-semibold">পূর্ণ নাম *</label>
                     <input
@@ -439,7 +461,7 @@ export function FreeComputerCourse() {
                     <button
                       type="submit"
                       onClick={() => { payNowRef.current = true; }}
-                      disabled={loading !== null || !onlinePayment}
+                      disabled={loading !== null || !onlinePayment || admissionClosed}
                       className="brand-button-green w-full py-4 text-lg disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loading === 'pay' ? (
@@ -454,7 +476,7 @@ export function FreeComputerCourse() {
                     <button
                       type="submit"
                       onClick={() => { payNowRef.current = false; }}
-                      disabled={loading !== null}
+                      disabled={loading !== null || admissionClosed}
                       className="brand-button-secondary w-full py-3.5 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loading === 'register' ? (
@@ -553,7 +575,7 @@ function FeeCard({ icon: Icon, label, value, note }: { icon: typeof Users; label
   );
 }
 
-function OutcomeCard({ outcome, onReset }: { outcome: Outcome; onReset: () => void }) {
+function OutcomeCard({ outcome, onReset, orientationWhen }: { outcome: Outcome; onReset: () => void; orientationWhen: string }) {
   const regLine = (regNo: string | null) =>
     regNo && (
       <p className="mt-4 rounded-xl bg-mint p-3 text-center">
@@ -569,7 +591,7 @@ function OutcomeCard({ outcome, onReset }: { outcome: Outcome; onReset: () => vo
   if (outcome.kind === 'registered') {
     title = outcome.existing ? 'আপনার রেজিস্ট্রেশন আগেই করা আছে' : 'রেজিস্ট্রেশন সফল হয়েছে!';
     body = outcome.admissionPaid ? (
-      <p>আপনার ভর্তি ফি পরিশোধ করা আছে। {toBn(17)} ডিসেম্বর সকাল {toBn(10)}টায় ওরিয়েন্টেশন ক্লাসে চলে আসুন।</p>
+      <p>আপনার ভর্তি ফি পরিশোধ করা আছে। {orientationWhen} ওরিয়েন্টেশন ক্লাসে চলে আসুন।</p>
     ) : outcome.seatsFull ? (
       <p>এই ব্যাচের আসন পূর্ণ হয়ে গেছে। আপনাকে অপেক্ষমাণ তালিকায় রাখা হয়েছে — পরের ব্যাচের জন্য আমরা যোগাযোগ করব।</p>
     ) : (
@@ -579,7 +601,7 @@ function OutcomeCard({ outcome, onReset }: { outcome: Outcome; onReset: () => vo
     );
   } else if (outcome.status === 'paid') {
     title = 'পেমেন্ট সফল হয়েছে — আপনার আসন নিশ্চিত!';
-    body = <p>{toBn(17)} ডিসেম্বর সকাল {toBn(10)}টায় ওরিয়েন্টেশন ক্লাসে রেজিস্ট্রেশন নম্বরসহ চলে আসুন।</p>;
+    body = <p>{orientationWhen} ওরিয়েন্টেশন ক্লাসে রেজিস্ট্রেশন নম্বরসহ চলে আসুন।</p>;
   } else if (outcome.status === 'pending') {
     icon = <Clock size={48} className="text-sunrise-deep" aria-hidden />;
     title = 'পেমেন্ট যাচাই করা হচ্ছে';

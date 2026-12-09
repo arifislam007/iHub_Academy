@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiBase, verifyLink } from '../lib/freeCourse';
+import { verifyLink } from '../../app/lib/freeCourse';
+import { staffFetch } from '../api';
 
 type Registration = {
   id: number;
@@ -31,13 +32,7 @@ function certificateUrl(no: string) {
   return `/certificate/certificate.html?no=${encodeURIComponent(no)}`;
 }
 
-async function readError(res: Response) {
-  const data = await res.json().catch(() => ({} as { error?: string }));
-  if (res.status === 401) return 'Invalid admin key.';
-  return data.error || `Request failed (${res.status})`;
-}
-
-export function FreeCourseAdmin({ adminKey }: { adminKey: string }) {
+export function Registrations() {
   const [data, setData] = useState<ListResponse | null>(null);
   const [allBatches, setAllBatches] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
@@ -47,16 +42,8 @@ export function FreeCourseAdmin({ adminKey }: { adminKey: string }) {
   const [notice, setNotice] = useState('');
 
   const call = useCallback(
-    async (path: string, init: RequestInit = {}) => {
-      const res = await fetch(`${apiBase}/api/free-course/admin${path}`, {
-        ...init,
-        headers: { 'x-admin-key': adminKey, 'Content-Type': 'application/json', ...(init.headers || {}) },
-        signal: AbortSignal.timeout(60000),
-      });
-      if (!res.ok) throw new Error(await readError(res));
-      return res;
-    },
-    [adminKey]
+    (path: string, init: RequestInit = {}) => staffFetch(`/api/free-course/admin${path}`, init),
+    []
   );
 
   const load = useCallback(async () => {
@@ -299,4 +286,4 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default FreeCourseAdmin;
+export default Registrations;

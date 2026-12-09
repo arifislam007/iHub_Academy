@@ -1,0 +1,191 @@
+// Student LMS API client. The session is an HttpOnly cookie set by /api/lms/login.
+import { apiBase, networkErrorMessage } from '../app/lib/freeCourse';
+
+export type QuizState = 'locked' | 'not_open' | 'open' | 'in_progress' | 'submitted' | 'missed';
+
+export type ModuleOverview = {
+  id: number;
+  day: number;
+  titleBn: string;
+  titleEn: string;
+  unlocked: boolean;
+  slides: number;
+  progress: { done: number; total: number };
+  quiz: {
+    kind: 'daily' | 'final';
+    questions: number;
+    minutes: number;
+    state: QuizState;
+    opensAt: string | null;
+    closesAt: string | null;
+    attemptId: number | null;
+    score: number | null;
+    maxScore: number;
+  };
+};
+
+export type Enrollment = {
+  enrollmentId: number;
+  course: { slug: string; title: string; titleBn: string };
+  batch: string;
+  regNo: string | null;
+  status: 'active' | 'completed' | 'suspended';
+  approvedAt: string | null;
+  modules: ModuleOverview[];
+  marks: {
+    dailyScore: number;
+    dailyMax: number;
+    dailyOutOf: number;
+    dailyScaled: number;
+    finalScore: number | null;
+    finalMax: number;
+    finalOutOf: number;
+    finalScaled: number | null;
+  };
+  certificate: { certificateNo: string } | null;
+};
+
+export type Me = { student: { name: string; phone: string }; enrollments: Enrollment[] };
+
+export type GuideLab = {
+  title: string;
+  goal: string;
+  steps: { do: string; expect: string }[];
+  problems: { problem: string; fix: string }[];
+};
+
+export type PracticeTask = {
+  title: string;
+  items: { type: 'step' | 'note'; text: string }[];
+  done: string;
+};
+
+/** One day: the course overview fields plus its class materials and the student's ticks. */
+export type DayDetail = ModuleOverview & {
+  enrollmentId: number;
+  guide: { intro: string; goals: string[]; labs: GuideLab[]; shortcuts: { keys: string; action: string }[] } | null;
+  practice: {
+    instructions: string;
+    tasks: PracticeTask[];
+    extras: { title: string; rows: string[][]; note?: string }[];
+    selfCheck: string[];
+    homework: string;
+  } | null;
+  ticks: Record<string, string>;
+  resources: LmsResource[];
+  /** Changes when a trainer uploads new slides, so browsers fetch the new images */
+  slidesVersion: string;
+};
+
+export type LmsResource = { id: number; title: string; fileName: string; size: number; ext: string; createdAt: string };
+
+export const resourceUrl = (enrollmentId: number, moduleId: number, resourceId: number) =>
+  `${apiBase}/api/lms/enrollments/${enrollmentId}/modules/${moduleId}/resources/${resourceId}`;
+
+export const slideUrl = (enrollmentId: number, moduleId: number, n: number) =>
+  `${apiBase}/api/lms/enrollments/${enrollmentId}/modules/${moduleId}/slides/${n}`;
+
+export type Attempt = {
+  id: number;
+  kind: 'daily' | 'final';
+  moduleId: number;
+  startedAt: string;
+  deadlineAt: string;
+  serverNow: string;
+  questions: { id: number; prompt: string; options: string[] }[];
+  answers: Record<string, number>;
+};
+
+export type QuizResult = {
+  id: number;
+  kind: 'daily' | 'final';
+  moduleId: number;
+  score: number;
+  maxScore: number;
+  submittedAt: string;
+  autoSubmitted: boolean;
+  answersRevealed: boolean;
+  revealAt: string | null;
+  review: { prompt: string; options: string[]; chosen: number | null; isCorrect: boolean; correct: number | null }[];
+};
+
+export type AttemptLookup = { state: 'in_progress'; attempt: Attempt } | { state: 'submitted'; result: QuizResult };
+
+export class ApiError extends Error {
+  status: number;
+  data: Record<string, unknown>;
+  constructor(status: number, message: string, data: Record<string, unknown> = {}) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+/** Fired when the session is gone, so the app can show the login screen. */
+export const SESSION_EXPIRED = 'lms:session-expired';
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase}/api/lms${path}`, {
+      method: init.method || 'GET',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-LMS': '1' },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (err) {
+    throw new ApiError(0, networkErrorMessage(err));
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && path !== '/login') window.dispatchEvent(new Event(SESSION_EXPIRED));
+    throw new ApiError(res.status, (data as { error?: string }).error || 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।', data);
+  }
+  return data as T;
+}
+
+const BN = '০১২৩৪৫৬৭৮৯';
+export const bn = (v: number | string) => String(v).replace(/\d/g, (d) => BN[Number(d)]);
+
+const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+
+function bnDayPeriod(hour: number) {
+  if (hour < 4) return 'রাত';
+  if (hour < 6) return 'ভোর';
+  if (hour < 12) return 'সকাল';
+  if (hour < 15) return 'দুপুর';
+  if (hour < 18) return 'বিকাল';
+  if (hour < 20) return 'সন্ধ্যা';
+  return 'রাত';
+}
+
+/** "১৮ ডিসেম্বর, সকাল ১০:৩০" in Bangladesh time (the bn-BD locale mixes in "AM/PM") */
+export function bnDateTime(iso: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Dhaka', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23',
+    })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value])
+  );
+  const hour = Number(parts.hour);
+  const h12 = hour % 12 || 12;
+  return `${bn(parts.day)} ${BN_MONTHS[Number(parts.month) - 1]}, ${bnDayPeriod(hour)} ${bn(h12)}:${bn(parts.minute)}`;
+}
+
+export const go = (hash: string) => {
+  window.location.hash = hash;
+};
+
+/** Hands a just-started attempt or a just-submitted result to the next screen without refetching. */
+export const attemptCache = new Map<number, Attempt>();
+export const resultCache = new Map<number, QuizResult>();
+
+export function findModule(me: Me, moduleId: number) {
+  for (const e of me.enrollments) {
+    const m = e.modules.find((x) => x.id === moduleId);
+    if (m) return { enrollment: e, module: m };
+  }
+  return null;
+}

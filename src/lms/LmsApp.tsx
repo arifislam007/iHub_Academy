@@ -1,0 +1,219 @@
+import { useCallback, useEffect, useState } from 'react';
+import { GraduationCap, LayoutDashboard, LogOut, Phone, UserRound } from 'lucide-react';
+import { HELPLINE } from '../app/lib/freeCourse';
+import { api, ApiError, go, SESSION_EXPIRED, type Me } from './api';
+import { Login } from './Login';
+import { Dashboard } from './Dashboard';
+import { DayView } from './DayView';
+import { QuizRunner } from './QuizRunner';
+import { ResultView } from './ResultView';
+import { Profile } from './Profile';
+import { Spinner } from './ui';
+
+type Route = { name: 'home' } | { name: 'day'; id: number } | { name: 'quiz'; id: number } | { name: 'result'; id: number } | { name: 'profile' };
+
+function parseRoute(hash: string): Route {
+  const m = hash.match(/^#\/(day|quiz|result)\/(\d+)$/);
+  if (m) return { name: m[1] as 'day' | 'quiz' | 'result', id: Number(m[2]) };
+  if (hash === '#/profile') return { name: 'profile' };
+  return { name: 'home' };
+}
+
+const NAV = [
+  { href: '#/', label: 'ড্যাশবোর্ড', icon: LayoutDashboard, match: (r: Route) => r.name === 'home' || r.name === 'day' || r.name === 'result' },
+  { href: '#/profile', label: 'প্রোফাইল ও ফলাফল', short: 'প্রোফাইল', icon: UserRound, match: (r: Route) => r.name === 'profile' },
+];
+
+function initials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+}
+
+export function LmsApp() {
+  const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
+  const [status, setStatus] = useState<'loading' | 'login' | 'ready' | 'error'>('loading');
+  const [me, setMe] = useState<Me | null>(null);
+  const [error, setError] = useState('');
+
+  const loadMe = useCallback(async () => {
+    try {
+      const data = await api<Me>('/me');
+      setMe(data);
+      setStatus('ready');
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setStatus('login');
+      } else {
+        setError(err instanceof Error ? err.message : 'লোড করা যায়নি।');
+        setStatus('error');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMe();
+    const onHash = () => {
+      setRoute(parseRoute(window.location.hash));
+      window.scrollTo(0, 0);
+    };
+    const onExpired = () => {
+      setMe(null);
+      setStatus('login');
+    };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener(SESSION_EXPIRED, onExpired);
+    document.title = 'লার্নিং পোর্টাল | Sombhabona iHub';
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener(SESSION_EXPIRED, onExpired);
+    };
+  }, [loadMe]);
+
+  // Refresh course data whenever the student comes back to the dashboard or profile
+  useEffect(() => {
+    if (status === 'ready' && (route.name === 'home' || route.name === 'profile')) loadMe();
+  }, [route.name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const logout = async () => {
+    await api('/logout', { method: 'POST' }).catch(() => {});
+    setMe(null);
+    setStatus('login');
+    go('#/');
+  };
+
+  if (status === 'loading') {
+    return (
+      <div className="font-bangla flex min-h-screen items-center justify-center bg-cream">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (status === 'login') {
+    return <Login onSuccess={() => { setStatus('loading'); loadMe(); }} />;
+  }
+
+  if (status === 'error' || !me) {
+    return (
+      <div className="font-bangla flex min-h-screen flex-col items-center justify-center gap-4 bg-cream p-6 text-center">
+        <p className="text-ink/80">{error}</p>
+        <button type="button" className="brand-button-green" onClick={() => { setStatus('loading'); loadMe(); }}>
+          আবার চেষ্টা করুন
+        </button>
+      </div>
+    );
+  }
+
+  // During a quiz: no menus, so nothing pulls the student away by accident
+  const focusMode = route.name === 'quiz';
+
+  return (
+    <div className="font-bangla min-h-screen bg-cream text-ink lg:flex">
+      {!focusMode && (
+        <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-ink/10 bg-white lg:flex">
+          <a href="#/" className="flex items-center gap-3 px-6 py-6">
+            <span className="icon-tile h-11 w-11 bg-shonar text-white">
+              <GraduationCap className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-lg font-bold leading-tight text-ink">লার্নিং পোর্টাল</span>
+              <span className="block text-xs text-ink/60">সম্ভাবনা ইনোভেশন হাব</span>
+            </span>
+          </a>
+
+          <div className="mx-4 flex items-center gap-3 rounded-2xl bg-mint p-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shonar font-bold text-white">
+              {initials(me.student.name)}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{me.student.name}</span>
+              <span className="block text-xs text-ink/60">{me.student.phone}</span>
+            </span>
+          </div>
+
+          <nav className="mt-6 flex-1 space-y-1 px-4" aria-label="মেনু">
+            {NAV.map((n) => {
+              const active = n.match(route);
+              return (
+                <a
+                  key={n.href}
+                  href={n.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 font-semibold transition-colors ${active ? 'bg-shonar text-white shadow-md' : 'text-ink/70 hover:bg-mint hover:text-ink'}`}
+                >
+                  <n.icon className="h-5 w-5" aria-hidden="true" />
+                  {n.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          <div className="space-y-3 p-4">
+            <a href={`tel:${HELPLINE}`} className="flex items-center gap-3 rounded-xl border border-ink/10 px-4 py-3 text-sm hover:border-shonar">
+              <Phone className="h-4 w-4 text-shonar" aria-hidden="true" />
+              <span>
+                <span className="block text-xs text-ink/60">সাহায্য দরকার?</span>
+                <span className="font-semibold">{HELPLINE}</span>
+              </span>
+            </a>
+            <button type="button" onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-semibold text-ink/70 hover:bg-red-50 hover:text-red-700">
+              <LogOut className="h-5 w-5" aria-hidden="true" />
+              লগআউট
+            </button>
+          </div>
+        </aside>
+      )}
+
+      <div className="min-w-0 flex-1">
+        {/* Phone header (and the slim header shown on every screen during a quiz) */}
+        <header className={`sticky top-0 z-30 border-b border-ink/10 bg-white/95 backdrop-blur ${focusMode ? '' : 'lg:hidden'}`}>
+          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:h-16 lg:px-10">
+            <span className="flex min-w-0 items-center gap-2 font-bold text-shonar">
+              <GraduationCap className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span className="truncate">লার্নিং পোর্টাল</span>
+            </span>
+            {focusMode ? (
+              <span className="truncate text-sm text-ink/60">{me.student.name}</span>
+            ) : (
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-shonar text-sm font-bold text-white" aria-hidden="true">
+                {initials(me.student.name)}
+              </span>
+            )}
+          </div>
+        </header>
+
+        <main className={`mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-10 lg:py-8 ${focusMode ? 'pb-10' : 'pb-28 lg:pb-10'}`}>
+          {route.name === 'home' && <Dashboard me={me} onChanged={loadMe} />}
+          {route.name === 'day' && <DayView key={route.id} moduleId={route.id} me={me} />}
+          {route.name === 'quiz' && <QuizRunner attemptId={route.id} me={me} />}
+          {route.name === 'result' && <ResultView attemptId={route.id} me={me} />}
+          {route.name === 'profile' && <Profile me={me} onLogout={logout} />}
+        </main>
+      </div>
+
+      {/* Phone bottom tab bar */}
+      {!focusMode && (
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="মেনু">
+          <div className="grid grid-cols-3">
+            {NAV.map((n) => {
+              const active = n.match(route);
+              return (
+                <a key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={`flex flex-col items-center gap-1 py-2.5 text-xs font-semibold ${active ? 'text-shonar' : 'text-ink/60'}`}>
+                  <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? 'bg-mint' : ''}`}>
+                    <n.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  {n.short || n.label}
+                </a>
+              );
+            })}
+            <button type="button" onClick={logout} className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-ink/60">
+              <span className="flex h-8 w-14 items-center justify-center rounded-full">
+                <LogOut className="h-5 w-5" aria-hidden="true" />
+              </span>
+              লগআউট
+            </button>
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}

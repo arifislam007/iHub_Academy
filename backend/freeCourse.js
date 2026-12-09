@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { createPayment, verifyPayment, isShurjoPayConfigured, SP_CODES } from './shurjopay.js';
+import { currentBatch, batchByCode } from './batches.js';
 
 export const FC_CONFIG = {
   batch: process.env.FC_BATCH || '2026-12-17', // batch start (orientation) date, YYYY-MM-DD
@@ -127,7 +128,7 @@ function cleanText(value, max) {
   return s && s.length <= max ? s : null;
 }
 
-async function seatsTaken(db, batch = FC_CONFIG.batch) {
+async function seatsTaken(db, batch) {
   const { rows } = await db.query(
     'SELECT COUNT(*)::int AS n FROM fc_registrations WHERE batch = $1 AND admission_paid',
     [batch]
@@ -204,6 +205,63 @@ async function settlePayment(pool, payment) {
   return status;
 }
 
+export class CertificateError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Bangladesh calendar date (YYYY-MM-DD) for "today", whatever the server's timezone */
+export function todayInDhaka() {
+  return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * Issue (or return the existing) certificate for a registration. Shared by the admin
+ * "Issue certificate" button and the LMS completion approval, so every certificate is
+ * stored in fc_certificates and works with the public verify link.
+ * Throws CertificateError (status + message) for anything the caller should show.
+ */
+export async function issueCertificate(db, registrationId, { holderName: rawName, completedOn: rawDate } = {}) {
+  const completedOn = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayInDhaka();
+  const { rows } = await db.query('SELECT * FROM fc_registrations WHERE id = $1', [registrationId]);
+  const reg = rows[0];
+  if (!reg) throw new CertificateError(404, 'Registration not found');
+
+  const existing = await db.query('SELECT certificate_no FROM fc_certificates WHERE registration_id = $1', [registrationId]);
+  if (existing.rows[0]) return { certificateNo: existing.rows[0].certificate_no, existing: true };
+
+  // The certificate template uses Latin-only fonts, so the printed name must be in English letters
+  const holderName = cleanText(rawName ?? reg.name, 60);
+  if (!holderName || !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(holderName)) {
+    throw new CertificateError(400, 'Name on the certificate must be in English letters (A-Z), e.g. "Rahim Uddin".');
+  }
+  const batch = await batchByCode(db, reg.batch);
+  const courseFrom = batch?.startDate || (/^\d{4}-\d{2}-\d{2}$/.test(reg.batch) ? reg.batch : completedOn);
+  if (completedOn < courseFrom) {
+    throw new CertificateError(400, `Completion date cannot be before the course start (${courseFrom}).`);
+  }
+  if (!reg.admission_paid || !reg.certificate_paid) {
+    throw new CertificateError(409, 'Admission and certificate fees must both be paid first');
+  }
+
+  // Retry on the (astronomically unlikely) number collision
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const inserted = await db.query(
+      `INSERT INTO fc_certificates
+              (registration_id, certificate_no, holder_name, course_name, course_from, completed_on, batch_no)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT DO NOTHING RETURNING certificate_no`,
+      [registrationId, newCertificateNo(), holderName, FC_CONFIG.courseName, courseFrom, completedOn, reg.batch_no || batch?.batchNo || FC_CONFIG.batchNo]
+    );
+    if (inserted.rows[0]) return { certificateNo: inserted.rows[0].certificate_no, existing: false };
+    const raced = await db.query('SELECT certificate_no FROM fc_certificates WHERE registration_id = $1', [registrationId]);
+    if (raced.rows[0]) return { certificateNo: raced.rows[0].certificate_no, existing: true };
+  }
+  throw new CertificateError(500, 'Could not generate a certificate number');
+}
+
 const REGISTRATION_LIST_SQL = `
   SELECT r.id, r.name, r.phone, r.location, r.batch, r.wants_certificate,
          r.admission_paid, r.certificate_paid, r.created_at,
@@ -244,12 +302,19 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
 
   app.get('/api/free-course/stats', publicReadLimiter, async (req, res) => {
     try {
-      const taken = await seatsTaken(pool);
+      const b = await currentBatch(pool);
+      const taken = await seatsTaken(pool, b.code);
       res.json({
-        batch: FC_CONFIG.batch,
-        seatsTotal: FC_CONFIG.seats,
+        batch: b.code,
+        batchNo: b.batchNo,
+        startDate: b.startDate,
+        endDate: b.endDate,
+        classTime: b.classTime,
+        orientationTime: b.orientationTime,
+        admissionOpen: b.admissionOpen,
+        seatsTotal: b.seats,
         seatsTaken: taken,
-        seatsLeft: Math.max(FC_CONFIG.seats - taken, 0),
+        seatsLeft: Math.max(b.seats - taken, 0),
         admissionFee: FC_CONFIG.admissionFee,
         certificateFee: FC_CONFIG.certificateFee,
         onlinePayment: isShurjoPayConfigured(),
@@ -279,6 +344,11 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
       return res.status(503).json({ error: 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। রেজিস্ট্রেশন করে সেন্টারে পেমেন্ট করুন।' });
     }
 
+    const batch = await currentBatch(pool);
+    if (!batch.admissionOpen) {
+      return res.status(409).json({ error: 'এই মুহূর্তে ভর্তি বন্ধ আছে। পরের ব্যাচের তথ্যের জন্য 01835350647 নম্বরে কল করুন।' });
+    }
+
     let registration;
     let payment;
     const client = await pool.connect();
@@ -288,10 +358,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
       // (so nobody can rename someone else's entry); admins can correct it.
       // Look up first so repeat visits don't burn registration numbers
       const findExisting = () =>
-        client.query('SELECT * FROM fc_registrations WHERE batch = $1 AND phone = $2 FOR UPDATE', [
-          FC_CONFIG.batch,
-          cleanPhone,
-        ]);
+        client.query('SELECT * FROM fc_registrations WHERE batch = $1 AND phone = $2 FOR UPDATE', [batch.code, cleanPhone]);
       let found = await findExisting();
       if (found.rows[0]) {
         registration = { ...found.rows[0], inserted: false };
@@ -307,7 +374,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
                 VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (batch, phone) DO NOTHING
            RETURNING *`,
-          [cleanName, cleanPhone, cleanLocation, FC_CONFIG.batch, FC_CONFIG.batchNo, wantsCertificate]
+          [cleanName, cleanPhone, cleanLocation, batch.code, batch.batchNo, wantsCertificate]
         );
         if (created.rows[0]) {
           registration = { ...created.rows[0], inserted: true };
@@ -317,8 +384,8 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
           registration = { ...found.rows[0], inserted: false };
         }
       }
-      const taken = await seatsTaken(client);
-      const seatsFull = taken >= FC_CONFIG.seats;
+      const taken = await seatsTaken(client, batch.code);
+      const seatsFull = taken >= batch.seats;
 
       if (!wantsToPay) {
         await client.query('COMMIT');
@@ -456,15 +523,17 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
   app.get(`${adminBase}/registrations`, adminLimiter, requireAdmin, async (req, res) => {
     // ?batch=all lists every batch; default is the current batch
     const q = typeof req.query.batch === 'string' ? req.query.batch.slice(0, 20) : '';
-    const batch = q === 'all' ? null : q || FC_CONFIG.batch;
     try {
+      const current = await currentBatch(pool);
+      const batch = q === 'all' ? null : q || current.code;
+      const shown = (batch && (await batchByCode(pool, batch))) || current;
       const [list, taken] = await Promise.all([
         pool.query(REGISTRATION_LIST_SQL, [batch]),
-        seatsTaken(pool),
+        seatsTaken(pool, shown.code),
       ]);
       res.json({
-        batch: FC_CONFIG.batch,
-        seatsTotal: FC_CONFIG.seats,
+        batch: shown.code,
+        seatsTotal: shown.seats,
         seatsTaken: taken,
         registrations: list.rows.map((r) => ({ ...r, reg_no: regNo(r.id) })),
       });
@@ -568,47 +637,12 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
   // Issue the official digital certificate after the student completes the course
   app.post(`${adminBase}/registrations/:id/certificate`, adminLimiter, requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
-    const completedOn =
-      typeof req.body?.completedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.completedOn)
-        ? req.body.completedOn
-        : new Date().toISOString().slice(0, 10);
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid registration' });
     try {
-      const { rows } = await pool.query('SELECT * FROM fc_registrations WHERE id = $1', [id]);
-      const reg = rows[0];
-      if (!reg) return res.status(404).json({ error: 'Registration not found' });
-
-      // The certificate template uses Latin-only fonts, so the printed name must be in English letters
-      const holderName = cleanText(req.body?.holderName ?? reg.name, 60);
-      if (!holderName || !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(holderName)) {
-        return res.status(400).json({ error: 'Name on the certificate must be in English letters (A-Z), e.g. "Rahim Uddin".' });
-      }
-      const courseFrom = /^\d{4}-\d{2}-\d{2}$/.test(reg.batch) ? reg.batch : completedOn;
-      if (completedOn < courseFrom) {
-        return res.status(400).json({ error: `Completion date cannot be before the course start (${courseFrom}).` });
-      }
-      if (!reg.admission_paid || !reg.certificate_paid) {
-        return res.status(409).json({ error: 'Admission and certificate fees must both be paid first' });
-      }
-      const existing = await pool.query('SELECT certificate_no FROM fc_certificates WHERE registration_id = $1', [id]);
-      if (existing.rows[0]) return res.json({ certificateNo: existing.rows[0].certificate_no, existing: true });
-
-      // Retry on the (astronomically unlikely) number collision
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        const certificateNo = newCertificateNo();
-        const inserted = await pool.query(
-          `INSERT INTO fc_certificates
-                  (registration_id, certificate_no, holder_name, course_name, course_from, completed_on, batch_no)
-                VALUES ($1, $2, $3, $4, $5, $6, $7)
-           ON CONFLICT DO NOTHING RETURNING certificate_no`,
-          [id, certificateNo, holderName, FC_CONFIG.courseName, courseFrom, completedOn, reg.batch_no || FC_CONFIG.batchNo]
-        );
-        if (inserted.rows[0]) return res.status(201).json({ certificateNo: inserted.rows[0].certificate_no });
-        const raced = await pool.query('SELECT certificate_no FROM fc_certificates WHERE registration_id = $1', [id]);
-        if (raced.rows[0]) return res.json({ certificateNo: raced.rows[0].certificate_no, existing: true });
-      }
-      res.status(500).json({ error: 'Could not generate a certificate number' });
+      const result = await issueCertificate(pool, id, req.body ?? {});
+      res.status(result.existing ? 200 : 201).json(result);
     } catch (error) {
+      if (error instanceof CertificateError) return res.status(error.status).json({ error: error.message });
       console.error('Error issuing certificate:', error);
       res.status(500).json({ error: 'Failed to issue certificate' });
     }

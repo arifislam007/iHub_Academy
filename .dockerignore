@@ -10,3 +10,7 @@ README.md
 .env.*
 !.env.example
 .DS_Store
+
+# Source course material (converted to backend/content by scripts/)
+7_days_Basic_Computer
+backend/uploads

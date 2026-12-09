@@ -40,6 +40,9 @@ services:
       SP_PREFIX: ${SP_PREFIX:-}
     # ports:
     #   - "3000:3000"
+    volumes:
+      # Class materials uploaded by trainers (kept across rebuilds; include in backups)
+      - lms_uploads:/app/uploads
     depends_on:
       - db
     restart: unless-stopped
@@ -66,3 +69,4 @@ networks:
 
 volumes:
   db_data:
+  lms_uploads:

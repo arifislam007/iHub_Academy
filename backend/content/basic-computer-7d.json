@@ -1,0 +1,4794 @@
+{
+ "slug": "basic-computer-7d",
+ "title": "7 Days Basic Computer Course",
+ "titleBn": "৭ দিনের বেসিক কম্পিউটার প্রশিক্ষণ",
+ "modules": [
+  {
+   "day": 1,
+   "titleBn": "কম্পিউটার পরিচিতি ও Windows-এর প্রাথমিক ব্যবহার",
+   "titleEn": "Basic Computer Literacy",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "কম্পিউটার কী এবং Data, Information ও IPO ধারণা বলতে পারবেন",
+     "সঠিক নিয়মে কম্পিউটার চালু, বন্ধ, Restart ও Sleep করতে পারবেন",
+     "Mouse-এর Click, Double Click, Right Click ও Drag ব্যবহার করতে পারবেন",
+     "File Explorer-এ Folder ও File তৈরি, Rename, Copy, Move, Delete ও Restore করতে পারবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: কম্পিউটার চালু, Desktop ও Mouse (২০ মিনিট)",
+      "goal": "সঠিকভাবে কম্পিউটার চালু করা, Desktop চেনা ও Mouse ব্যবহার",
+      "steps": [
+       {
+        "do": "CPU বা Laptop-এর Power বাটন একবার চাপুন",
+        "expect": "Windows চালু হয়ে Lock Screen আসবে"
+       },
+       {
+        "do": "Lock Screen-এ Click করে প্রয়োজনে Password দিন",
+        "expect": "Desktop দেখা যাবে"
+       },
+       {
+        "do": "Desktop, Taskbar, Start বাটন ও Icon চিনুন",
+        "expect": "ট্রেইনারের সাথে প্রতিটির নাম বলবেন"
+       },
+       {
+        "do": "Recycle Bin Icon-এ একবার Click করুন",
+        "expect": "Icon নির্বাচিত (হাইলাইট) হবে"
+       },
+       {
+        "do": "এবার Double Click করুন, পরে উপরের ডান কোণের X দিয়ে বন্ধ করুন",
+        "expect": "উইন্ডো খুলবে ও বন্ধ হবে"
+       },
+       {
+        "do": "Desktop-এর ফাঁকা জায়গায় Right Click করুন, তারপর Esc চাপুন",
+        "expect": "অপশন মেনু আসবে ও বন্ধ হবে"
+       },
+       {
+        "do": "একটি Icon চেপে ধরে টেনে অন্য জায়গায় ছাড়ুন (Drag & Drop)",
+        "expect": "Icon নতুন জায়গায় যাবে"
+       },
+       {
+        "do": "Start → Power-এ Sleep, Shut down, Restart দেখুন (এখন চাপবেন না)",
+        "expect": "তিনটির পার্থক্য বুঝবেন"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Mouse-এর তীর নড়ছে না",
+        "fix": "USB সংযোগ দেখুন; Mouse সমতল জায়গায় রাখুন"
+       },
+       {
+        "problem": "Double Click কাজ করছে না",
+        "fix": "হাত না নড়িয়ে দ্রুত পরপর দুইবার চাপুন"
+       },
+       {
+        "problem": "Desktop-এর Icon দেখা যাচ্ছে না",
+        "fix": "Desktop-এ Right Click → View → Show desktop icons"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: File Explorer: Folder ও File ব্যবস্থাপনা (২০ মিনিট)",
+      "goal": "Folder তৈরি করে File Save, Rename, Copy, Delete ও Restore করা",
+      "steps": [
+       {
+        "do": "Windows + E চাপুন বা Taskbar-এর হলুদ Folder Icon-এ Click করুন",
+        "expect": "File Explorer খুলবে"
+       },
+       {
+        "do": "বাম পাশ থেকে Desktop নির্বাচন করুন",
+        "expect": "ডান পাশে Desktop-এর জিনিস দেখাবে"
+       },
+       {
+        "do": "ফাঁকা জায়গায় Right Click → New → Folder; নিজের নাম লিখে Enter",
+        "expect": "নিজের নামে Folder তৈরি হবে"
+       },
+       {
+        "do": "Folder-টি Double Click করে খুলে ভিতরে Class Work, Typing ও Practice Folder বানান",
+        "expect": "তিনটি সাব-ফোল্ডার দেখা যাবে"
+       },
+       {
+        "do": "Start-এ Notepad লিখে খুলুন, নিজের পরিচিতি লিখে Ctrl + S দিয়ে Class Work-এ Save করুন",
+        "expect": "ফাইলটি Class Work-এ থাকবে"
+       },
+       {
+        "do": "ফাইলে Click করে F2 চাপুন, নতুন নাম দিয়ে Enter",
+        "expect": "ফাইলের নাম বদলাবে"
+       },
+       {
+        "do": "ফাইলে Right Click → Copy; Practice Folder-এ গিয়ে Right Click → Paste",
+        "expect": "দুই জায়গায় একই ফাইল থাকবে"
+       },
+       {
+        "do": "Practice-এর কপিটি Delete করে Recycle Bin খুলুন → ফাইলে Right Click → Restore",
+        "expect": "ফাইল আগের জায়গায় ফিরে আসবে"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Save করার সময় Folder খুঁজে পাচ্ছি না",
+        "fix": "Save As উইন্ডোর বাম পাশে Desktop → নিজের Folder → Class Work"
+       },
+       {
+        "problem": "Rename হচ্ছে না",
+        "fix": "ফাইলটি কোথাও খোলা থাকলে আগে বন্ধ করুন"
+       },
+       {
+        "problem": "ভুল করে Delete করেছি",
+        "fix": "Recycle Bin থেকে Restore করুন (Shift + Delete করলে Recycle Bin-এ যায় না)"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [
+     {
+      "keys": "Windows + E",
+      "action": "File Explorer খোলা"
+     },
+     {
+      "keys": "F2",
+      "action": "নাম বদলানো (Rename)"
+     },
+     {
+      "keys": "Ctrl + C / Ctrl + V",
+      "action": "Copy / Paste"
+     },
+     {
+      "keys": "Ctrl + X",
+      "action": "Cut (সরানোর জন্য)"
+     },
+     {
+      "keys": "Ctrl + Z",
+      "action": "শেষ কাজ বাতিল (Undo)"
+     },
+     {
+      "keys": "Ctrl + S",
+      "action": "Save করা"
+     }
+    ],
+    "trainer": {
+     "prep": [
+      "প্রতিটি পিসিতে Mouse Practice গেম বা অ্যাপ প্রস্তুত রাখা",
+      "কুইজের জন্য শিক্ষার্থীদের লগইন তথ্য তৈরি রাখা",
+      "ছাপানো টাস্ক শিট"
+     ],
+     "tips": [
+      "প্রথম দিনের মূল লক্ষ্য ভয় ও জড়তা কাটানো; ধীরগতির শিক্ষার্থীদের আলাদা সময় দিন",
+      "প্রতিটি ধাপ আগে প্রজেক্টরে দেখান, তারপর সবাইকে একসাথে করতে বলুন",
+      "দিনের শেষে সব পিসি থেকে শিক্ষার্থীদের তৈরি Folder রেখে দিন; পরের দিনগুলোতে লাগবে"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ৩০ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: Mouse অনুশীলন (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "ট্রেইনারের দেওয়া Mouse Practice গেম বা অ্যাপ খুলুন"
+       },
+       {
+        "type": "step",
+        "text": "Click, Double Click, Right Click ও Drag অনুশীলন করুন"
+       },
+       {
+        "type": "step",
+        "text": "যতগুলো লেভেল পারেন শেষ করুন"
+       }
+      ],
+      "done": "অন্তত ৩টি লেভেল শেষ হয়েছে"
+     },
+     {
+      "title": "টাস্ক ২: Folder কাঠামো তৈরি (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Desktop-এ \"নিজের নাম_Day1\" নামে Folder বানান"
+       },
+       {
+        "type": "step",
+        "text": "ভিতরে Class Work, Typing ও Practice Folder বানান"
+       },
+       {
+        "type": "step",
+        "text": "Practice-এর ভিতরে Photos ও Documents নামে আরও দুটি Folder বানান"
+       }
+      ],
+      "done": "ট্রেইনারকে Folder কাঠামো দেখানো হয়েছে"
+     },
+     {
+      "title": "টাস্ক ৩: File-এর কাজ (৫ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Notepad-এ \"My Goal\" নামে ফাইল খুলে কম্পিউটার শিখে কী করতে চান তা ৩ লাইনে লিখে Class Work-এ Save করুন"
+       },
+       {
+        "type": "step",
+        "text": "ফাইলটি Practice-এ Copy করুন, কপির নাম দিন \"My Goal 2\""
+       },
+       {
+        "type": "step",
+        "text": "\"My Goal 2\" Cut (Ctrl + X) করে Documents Folder-এ Paste করুন"
+       },
+       {
+        "type": "step",
+        "text": "ফাইলটি Delete করে Recycle Bin থেকে Restore করুন"
+       }
+      ],
+      "done": "Copy, Move, Delete ও Restore চারটিই করা হয়েছে"
+     },
+     {
+      "title": "টাস্ক ৪: Keyboard পরিচিতি (৫ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Notepad-এ নিজের নাম, ঠিকানা ও মোবাইল নম্বর টাইপ করুন"
+       },
+       {
+        "type": "step",
+        "text": "Shift চেপে ধরে নামের প্রথম অক্ষর বড় হাতের করুন"
+       },
+       {
+        "type": "step",
+        "text": "ভুল হলে Backspace দিয়ে মুছে ঠিক করুন"
+       }
+      ],
+      "done": "তিন লাইন নির্ভুলভাবে টাইপ হয়েছে"
+     }
+    ],
+    "extras": [],
+    "selfCheck": [
+     "আমি Click, Double Click, Right Click ও Drag করতে পারি",
+     "আমি Folder তৈরি ও Rename করতে পারি",
+     "আমি Copy-Paste ও Cut-Paste-এর পার্থক্য জানি",
+     "আমি Recycle Bin থেকে ফাইল Restore করতে পারি",
+     "আমি সঠিক নিয়মে কম্পিউটার Shut down করতে পারি"
+    ],
+    "homework": "বাসা বা আশপাশে ব্যবহৃত ৫টি ডিজিটাল ডিভাইসের তালিকা করে প্রতিটি কী কাজে লাগে তা লিখে আনুন।"
+   },
+   "slides": 18
+  },
+  {
+   "day": 2,
+   "titleBn": "হার্ডওয়্যার, অপারেটিং সিস্টেম ও সফটওয়্যার",
+   "titleEn": "Computer Hardware, OS & Software",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "Hardware ও Software-এর পার্থক্য এবং প্রধান Device চিনতে পারবেন",
+     "CPU, RAM, ROM, Motherboard ও PSU-এর কাজ বলতে পারবেন",
+     "Port ও Cable চিনে নিজের পিসির Specification দেখতে পারবেন",
+     "Settings বদলানো, Software Install/Uninstall, Task Manager ও Zip ব্যবহার করতে পারবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: যন্ত্রাংশ, Port ও Specification (২০ মিনিট)",
+      "goal": "Device ও Port চেনা, Pen Drive নিরাপদে ব্যবহার এবং পিসির Specification দেখা",
+      "steps": [
+       {
+        "do": "ল্যাবের কম্পিউটারের Input ও Output Device দেখিয়ে নাম বলুন",
+        "expect": "খাতায় তালিকা তৈরি হবে"
+       },
+       {
+        "do": "CPU বা Laptop-এর পাশে USB, HDMI/VGA, LAN ও Audio Port খুঁজুন",
+        "expect": "প্রতিটি Port চিনবেন"
+       },
+       {
+        "do": "Pen Drive USB Port-এ লাগান",
+        "expect": "নোটিফিকেশন আসবে, File Explorer-এ নতুন Drive দেখাবে"
+       },
+       {
+        "do": "File Explorer-এ Pen Drive খুলে ভিতরে দেখুন",
+        "expect": "ভিতরের ফাইল দেখা যাবে"
+       },
+       {
+        "do": "Taskbar-এর ডান দিকের Pen Drive Icon → Eject; \"Safe to Remove\" এলে খুলুন",
+        "expect": "ডেটা নিরাপদ থাকবে"
+       },
+       {
+        "do": "Windows + I চেপে Settings → System → About খুলুন",
+        "expect": "Processor, Installed RAM ও Windows সংস্করণ দেখাবে"
+       },
+       {
+        "do": "File Explorer → This PC-তে C: Drive-এর মোট ও খালি জায়গা দেখুন",
+        "expect": "Storage-এর তথ্য পাবেন"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Pen Drive দেখা যাচ্ছে না",
+        "fix": "অন্য USB Port-এ লাগিয়ে দেখুন"
+       },
+       {
+        "problem": "Eject করতে গেলে \"in use\" বলছে",
+        "fix": "Pen Drive-এর খোলা ফাইল ও উইন্ডো বন্ধ করে আবার চেষ্টা করুন"
+       },
+       {
+        "problem": "About পৃষ্ঠা খুঁজে পাচ্ছি না",
+        "fix": "Start-এ \"About your PC\" লিখে খুঁজুন"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: Settings, Software Install, Task Manager ও Zip (২০ মিনিট)",
+      "goal": "Windows Settings বদলানো, নিরাপদে Software Install/Uninstall, Task Manager ও Zip ব্যবহার",
+      "steps": [
+       {
+        "do": "Settings → Personalization → Background থেকে একটি ছবি বেছে নিন",
+        "expect": "Desktop-এর ছবি বদলাবে"
+       },
+       {
+        "do": "Settings → Time & Language → Date & Time দেখুন",
+        "expect": "সময় ও Time Zone (Dhaka) ঠিক আছে কি না বুঝবেন"
+       },
+       {
+        "do": "ট্রেইনারের দেওয়া Avro Keyboard Installer Double Click → Next → Install → Finish",
+        "expect": "Avro Install হবে (দিন ৪-এ লাগবে)"
+       },
+       {
+        "do": "7-Zip Install করুন; অন্য Software-এর অপ্রয়োজনীয় টিক থাকলে তুলে দিন",
+        "expect": "শুধু দরকারি Software Install হবে"
+       },
+       {
+        "do": "Settings → Apps → Installed apps → 7-Zip → Uninstall",
+        "expect": "7-Zip মুছে যাবে"
+       },
+       {
+        "do": "Notepad খুলে Ctrl + Shift + Esc চাপুন; Notepad নির্বাচন করে End task",
+        "expect": "Task Manager দিয়ে Program বন্ধ হবে"
+       },
+       {
+        "do": "Class Work Folder-এ Right Click → Compress to ZIP file (Windows 10-এ Send to → Compressed folder)",
+        "expect": "একটি .zip ফাইল তৈরি হবে"
+       },
+       {
+        "do": "ZIP ফাইলে Right Click → Extract All → Extract",
+        "expect": "আবার সাধারণ Folder পাবেন"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Install-এর সময় Admin Password চাইছে",
+        "fix": "ট্রেইনারকে ডাকুন; নিজে চেষ্টা করবেন না"
+       },
+       {
+        "problem": "Task Manager-এ অনেক Program দেখাচ্ছে",
+        "fix": "শুধু নিজের খোলা অ্যাপ বন্ধ করুন; অচেনা কিছু বন্ধ করবেন না"
+       },
+       {
+        "problem": "Compress অপশন নেই",
+        "fix": "Right Click → Show more options → Send to → Compressed (zipped) folder"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [
+     {
+      "keys": "Windows + I",
+      "action": "Settings খোলা"
+     },
+     {
+      "keys": "Ctrl + Shift + Esc",
+      "action": "Task Manager খোলা"
+     },
+     {
+      "keys": "Windows + E",
+      "action": "File Explorer খোলা"
+     },
+     {
+      "keys": "Windows + D",
+      "action": "Desktop দেখা"
+     }
+    ],
+    "trainer": {
+     "prep": [
+      "যন্ত্রাংশ দেখানোর জন্য পুরনো RAM, HDD/SSD ও Cable (না থাকলে ছবি)",
+      "Avro Keyboard ও 7-Zip-এর Installer প্রতিটি পিসিতে বা Pen Drive-এ",
+      "Software Install-এর জন্য Admin অনুমতি",
+      "প্রতি গ্রুপে একটি খালি Pen Drive"
+     ],
+     "tips": [
+      "Memory Unit-এর হিসাবে বেশি সময় দেবেন না; বাস্তব উদাহরণে বোঝান",
+      "শিক্ষার্থীদের যন্ত্রাংশ খুলতে দেবেন না; শুধু ট্রেইনার দেখাবেন",
+      "দিনের শেষে সব পিসির Background ও Setting আগের অবস্থায় ফিরিয়ে দিন",
+      "Avro এখনই Install করে রাখুন; দিন ৪-এ সময় বাঁচবে"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ৩০ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: টাইপিং ওয়ার্ম-আপ (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Keybr বা Rapid Typing খুলুন"
+       },
+       {
+        "type": "step",
+        "text": "শুধু Home Row (A S D F – J K L ;) অনুশীলন করুন"
+       }
+      ],
+      "done": "১০ মিনিট টানা অনুশীলন"
+     },
+     {
+      "title": "টাস্ক ২: আমার পিসির Specification (৮ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Settings → System → About থেকে Processor, RAM ও Windows সংস্করণ লিখুন"
+       },
+       {
+        "type": "step",
+        "text": "This PC থেকে C: Drive-এর মোট ও খালি জায়গা লিখুন"
+       },
+       {
+        "type": "step",
+        "text": "নিচের টেবিল পূরণ করুন"
+       }
+      ],
+      "done": "টেবিলের সব ঘর পূরণ"
+     },
+     {
+      "title": "টাস্ক ৩: Setting বদলানো ও ফিরিয়ে আনা (৫ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "এখনকার Desktop Background কোনটি তা লিখে রাখুন"
+       },
+       {
+        "type": "step",
+        "text": "নতুন একটি Background দিন ও ট্রেইনারকে দেখান"
+       },
+       {
+        "type": "step",
+        "text": "আবার আগের Background ফিরিয়ে দিন"
+       }
+      ],
+      "done": "পিসি আগের অবস্থায় ফিরেছে"
+     },
+     {
+      "title": "টাস্ক ৪: Zip ও Extract (৭ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Class Work Folder Zip করে নাম দিন \"ClassWork_নিজের নাম\""
+       },
+       {
+        "type": "step",
+        "text": "ZIP ফাইলটি Practice Folder-এ Move করুন"
+       },
+       {
+        "type": "step",
+        "text": "Practice-এ Extract করে দেখুন সব ফাইল ঠিক আছে কি না"
+       }
+      ],
+      "done": "Extract করা Folder-এ সব ফাইল আছে"
+     }
+    ],
+    "extras": [
+     {
+      "title": "আমার পিসির Specification",
+      "rows": [
+       [
+        "বিষয়",
+        "আমার পিসিতে"
+       ],
+       [
+        "Processor",
+        ""
+       ],
+       [
+        "Installed RAM",
+        ""
+       ],
+       [
+        "Windows সংস্করণ",
+        ""
+       ],
+       [
+        "C: Drive মোট জায়গা",
+        ""
+       ],
+       [
+        "C: Drive খালি জায়গা",
+        ""
+       ]
+      ]
+     }
+    ],
+    "selfCheck": [
+     "আমি ৫টি Input ও ৫টি Output Device-এর নাম বলতে পারি",
+     "আমি CPU, RAM ও ROM-এর কাজ বলতে পারি",
+     "আমি Pen Drive নিরাপদে Eject করতে পারি",
+     "আমি নিজের পিসির Specification খুঁজে বের করতে পারি",
+     "আমি Task Manager দিয়ে আটকে যাওয়া Program বন্ধ করতে পারি"
+    ],
+    "homework": "নিজের বা পরিবারের একটি Smartphone-এর RAM, Storage ও Processor খুঁজে বের করে লিখে আনুন।"
+   },
+   "slides": 20
+  },
+  {
+   "day": 3,
+   "titleBn": "ইংরেজি টাইপিং",
+   "titleEn": "English Typing",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "সঠিক বসার ভঙ্গি ও Home Row-তে আঙুল রাখতে পারবেন",
+     "Keyboard-এর দিকে কম তাকিয়ে অক্ষর, সংখ্যা ও চিহ্ন টাইপ করতে পারবেন",
+     "Shift ব্যবহার করে বড় হাতের অক্ষর লিখতে পারবেন",
+     "নিজের WPM ও Accuracy মেপে রেকর্ড রাখতে পারবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: টাইপিং টুল, Home Row ও Top Row (২০ মিনিট)",
+      "goal": "সঠিক ভঙ্গিতে Home Row ও Top Row অনুশীলন",
+      "steps": [
+       {
+        "do": "Browser-এ keybr.com বা typingclub.com খুলুন (ইন্টারনেট না থাকলে Rapid Typing)",
+        "expect": "টাইপিং টুল খুলবে"
+       },
+       {
+        "do": "Posture ঠিক করুন; দুই তর্জনী F ও J-এর দাগে রাখুন",
+        "expect": "হাত Home Row-এ থাকবে"
+       },
+       {
+        "do": "ট্রেইনারের সাথে বলুন ও টাইপ করুন: asdf jkl; (৩ বার)",
+        "expect": "চোখ থাকবে স্ক্রিনে"
+       },
+       {
+        "do": "Home Row লেসন শুরু করুন; ভুল হলে থামবেন না, ধীরে চালিয়ে যান",
+        "expect": "প্রথম লেসন শেষ হবে"
+       },
+       {
+        "do": "Top Row (q w e r t – y u i o p): আঙুল উপরে গিয়ে আবার Home Row-এ ফিরবে",
+        "expect": "আঙুলের নড়াচড়া অভ্যাস হবে"
+       },
+       {
+        "do": "Top Row লেসন শেষে ফলাফল দেখুন",
+        "expect": "WPM ও Accuracy দেখাবে"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "বারবার Keyboard দেখছি",
+        "fix": "চোখ স্ক্রিনে রাখুন; প্রয়োজনে হাতের উপর কাপড় দিয়ে ঢেকে অনুশীলন"
+       },
+       {
+        "problem": "আঙুল ব্যথা করছে",
+        "fix": "কবজি আলগা রাখুন, ৩০ সেকেন্ড বিরতি নিন"
+       },
+       {
+        "problem": "সাইট খুলছে না",
+        "fix": "অফলাইন Rapid Typing ব্যবহার করুন"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: Bottom Row, Number Row ও Shift (২০ মিনিট)",
+      "goal": "সব Row ও Shift ব্যবহার করে বাক্য টাইপ",
+      "steps": [
+       {
+        "do": "Bottom Row (z x c v b – n m , . /) লেসন করুন",
+        "expect": "আঙুল নিচে নেমে আবার Home Row-এ ফিরবে"
+       },
+       {
+        "do": "Number Row (১ থেকে ০) ধীরে অনুশীলন করুন",
+        "expect": "সংখ্যা টাইপ সহজ হবে"
+       },
+       {
+        "do": "বড় হাতের অক্ষর: বাম হাতের অক্ষরের জন্য ডান Shift, ডান হাতের অক্ষরের জন্য বাম Shift",
+        "expect": "যেমন: R = ডান Shift + R"
+       },
+       {
+        "do": "বিরামচিহ্ন অনুশীলন: . , ? ! ও Space",
+        "expect": "বাক্য সঠিকভাবে লিখতে পারবেন"
+       },
+       {
+        "do": "Notepad খুলে ট্রেইনারের দেওয়া ৫টি বাক্য না দেখে টাইপ করুন",
+        "expect": "বাক্যগুলো Typing Folder-এ Save হবে"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Caps Lock চালু থেকে গেছে",
+        "fix": "Keyboard-এর Caps Lock বাতি দেখে বন্ধ করুন"
+       },
+       {
+        "problem": "Shift ও অক্ষর একসাথে হচ্ছে না",
+        "fix": "আগে Shift চেপে ধরুন, তারপর অক্ষর, তারপর দুটো ছাড়ুন"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [],
+    "trainer": {
+     "prep": [
+      "প্রতিটি পিসিতে Keybr/TypingClub খোলা যায় কি না দেখা; অফলাইনে Rapid Typing Install",
+      "টাইপিং রেকর্ড শিট",
+      "প্রয়োজনে Keyboard ঢাকার জন্য পাতলা কাপড়"
+     ],
+     "tips": [
+      "গতির চেয়ে নির্ভুলতা ও সঠিক আঙুলে জোর দিন",
+      "ঘুরে ঘুরে প্রত্যেকের হাতের অবস্থান ও বসার ভঙ্গি ঠিক করে দিন",
+      "Speed Test-এর ফল রেকর্ড শিটে লিখুন; দিন ৭-এ অগ্রগতি দেখানো হবে"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ৩০ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: শব্দ অনুশীলন (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Keybr বা TypingClub-এ শব্দভিত্তিক লেসন করুন"
+       },
+       {
+        "type": "step",
+        "text": "গতি নয়, সঠিক আঙুলে জোর দিন"
+       }
+      ],
+      "done": "১০ মিনিট টানা অনুশীলন"
+     },
+     {
+      "title": "টাস্ক ২: বাক্য অনুশীলন (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Notepad খুলে নিচের বাক্যগুলো না দেখে টাইপ করুন:"
+       },
+       {
+        "type": "note",
+        "text": "The quick brown fox jumps over the lazy dog."
+       },
+       {
+        "type": "note",
+        "text": "I am learning computer at Sombhabona Innovation Hub."
+       },
+       {
+        "type": "note",
+        "text": "Practice every day to improve my typing speed."
+       },
+       {
+        "type": "note",
+        "text": "My name is ______ and I live in Dhaka."
+       },
+       {
+        "type": "step",
+        "text": "Typing Folder-এ \"English_Practice\" নামে Save করুন"
+       }
+      ],
+      "done": "সব বাক্য টাইপ ও Save হয়েছে"
+     },
+     {
+      "title": "টাস্ক ৩: ৩ মিনিটের Speed Test (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "monkeytype.com বা ট্রেইনারের দেওয়া টুলে ৩ মিনিটের টেস্ট দিন"
+       },
+       {
+        "type": "step",
+        "text": "WPM ও Accuracy নিচের রেকর্ড টেবিলে লিখুন"
+       },
+       {
+        "type": "step",
+        "text": "ট্রেইনারকে ফল জানান"
+       }
+      ],
+      "done": "প্রথম Speed Test-এর ফল রেকর্ড হয়েছে"
+     }
+    ],
+    "extras": [
+     {
+      "title": "আমার টাইপিং রেকর্ড",
+      "rows": [
+       [
+        "দিন",
+        "তারিখ",
+        "WPM",
+        "Accuracy (%)",
+        "মন্তব্য"
+       ],
+       [
+        "দিন ৩",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৪",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৫",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৬",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৭",
+        "",
+        "",
+        "",
+        ""
+       ]
+      ],
+      "note": "লক্ষ্য: কোর্স শেষে ১০–১৫ WPM এবং ৯০%-এর বেশি Accuracy"
+     }
+    ],
+    "selfCheck": [
+     "আমি Home Row-তে আঙুল ঠিকভাবে রাখতে পারি",
+     "আমি বেশিরভাগ সময় Keyboard না দেখে টাইপ করতে পারি",
+     "আমি Shift দিয়ে বড় হাতের অক্ষর লিখতে পারি",
+     "আমি নিজের WPM ও Accuracy জানি"
+    ],
+    "homework": "কম্পিউটার থাকলে প্রতিদিন ২০ মিনিট অনুশীলন করুন। না থাকলে সেন্টারের খোলা ল্যাব সময়ে অনুশীলন করুন।"
+   },
+   "slides": 18
+  },
+  {
+   "day": 4,
+   "titleBn": "বাংলা টাইপিং (Avro Phonetic ও Unibijoy)",
+   "titleEn": "Bangla Typing",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "Unicode ও ANSI বাংলার পার্থক্য বুঝতে পারবেন",
+     "Avro Phonetic দিয়ে বাংলা শব্দ, বাক্য ও অনুচ্ছেদ টাইপ করতে পারবেন",
+     "যুক্তবর্ণ ও বিশেষ চিহ্ন (ং, ঃ, ঁ, ৎ) টাইপ করতে পারবেন",
+     "Unibijoy Layout সম্পর্কে প্রাথমিক ধারণা পাবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: Avro চালু ও প্রথম বাংলা লেখা (২০ মিনিট)",
+      "goal": "Avro Phonetic দিয়ে নাম, ঠিকানা ও ছোট বাক্য টাইপ",
+      "steps": [
+       {
+        "do": "Start মেনু থেকে Avro Keyboard চালু করুন",
+        "expect": "স্ক্রিনে Avro-র ছোট টপ বার আসবে"
+       },
+       {
+        "do": "টপ বারের Layout তালিকা থেকে \"Avro Phonetic\" নির্বাচন করুন",
+        "expect": "Phonetic Layout চালু হবে"
+       },
+       {
+        "do": "Notepad বা Word খুলুন, F12 চেপে বাংলা মোড চালু করুন",
+        "expect": "টপ বারে বাংলা দেখাবে"
+       },
+       {
+        "do": "ami লিখে Space দিন",
+        "expect": "আমি লেখা হবে"
+       },
+       {
+        "do": "নিজের নাম ইংরেজি উচ্চারণে লিখুন; ভুল হলে সাজেশন তালিকা থেকে সঠিক শব্দ নিন",
+        "expect": "নাম বাংলায় লেখা হবে"
+       },
+       {
+        "do": "F12 চেপে আবার ইংরেজিতে ফিরে একটি ইংরেজি শব্দ লিখুন",
+        "expect": "ভাষা বদলানো শিখবেন"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "বাংলা আসছে না",
+        "fix": "Avro চালু আছে কি না দেখুন, F12 চাপুন"
+       },
+       {
+        "problem": "বক্স বা ভাঙা অক্ষর দেখাচ্ছে",
+        "fix": "Font বদলে Nirmala UI দিন"
+       },
+       {
+        "problem": "ভুল বর্ণ আসছে",
+        "fix": "বড়-ছোট হাতের অক্ষর দেখুন: d = দ, D = ড"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: বিশেষ চিহ্ন, যুক্তবর্ণ ও Unibijoy (২০ মিনিট)",
+      "goal": "বিশেষ বর্ণ, যুক্তবর্ণ ও Unibijoy Layout অনুশীলন",
+      "steps": [
+       {
+        "do": "ং: rong ও bangla লিখুন",
+        "expect": "রং ও বাংলা"
+       },
+       {
+        "do": "ঃ: du:kho লিখুন",
+        "expect": "দুঃখ"
+       },
+       {
+        "do": "ঁ: ca^d লিখুন",
+        "expect": "চাঁদ"
+       },
+       {
+        "do": "যুক্তবর্ণ: pokkho, rasta লিখুন",
+        "expect": "পক্ষ, রাস্তা"
+       },
+       {
+        "do": "একটি বাক্য লিখুন: ami bangla likhte pari.",
+        "expect": "আমি বাংলা লিখতে পারি।"
+       },
+       {
+        "do": "টপ বার থেকে Layout \"Unibijoy\" নির্বাচন করে চার্ট দেখে Home Row-এর কয়েকটি বর্ণ টাইপ করুন",
+        "expect": "Bijoy Layout-এ Unicode লেখা"
+       },
+       {
+        "do": "কাজ শেষে Layout আবার Avro Phonetic-এ ফিরিয়ে দিন",
+        "expect": "পরের অনুশীলনের জন্য প্রস্তুত"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "ঁ আসছে না",
+        "fix": "^ পেতে Shift + 6 চাপুন"
+       },
+       {
+        "problem": "ৎ আসছে না",
+        "fix": "t-এর পরে Esc-এর নিচের ` কী দুইবার"
+       },
+       {
+        "problem": "Unibijoy খুঁজে পাচ্ছি না",
+        "fix": "টপ বারের Layout বাটনে Click করে তালিকা থেকে বেছে নিন"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [],
+    "trainer": {
+     "prep": [
+      "সব পিসিতে Avro Keyboard Install করা আছে কি না যাচাই (দিন ২-এ করা)",
+      "Avro Phonetic চার্ট ও Unibijoy Layout চার্টের ছাপানো কপি",
+      "Nirmala UI Font আছে কি না দেখা"
+     ],
+     "tips": [
+      "মূল ফোকাস Avro Phonetic; Unibijoy শুধু পরিচিতি",
+      "ল্যাবে Bijoy Bayanno-র লাইসেন্স না থাকলে Unibijoy দেখান",
+      "শিক্ষার্থীদের মনে করিয়ে দিন: দিন ৬-এর আগে Gmail Account খুলে আসতে হবে"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ৩০ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: ইংরেজি টাইপিং ওয়ার্ম-আপ (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Keybr বা TypingClub-এ ১০ মিনিট অনুশীলন"
+       }
+      ],
+      "done": "১০ মিনিট টানা অনুশীলন"
+     },
+     {
+      "title": "টাস্ক ২: নিজের তথ্য বাংলায় (৫ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "নিজের নাম, পিতা/মাতার নাম, ঠিকানা ও মোবাইল নম্বর বাংলায় টাইপ করুন"
+       }
+      ],
+      "done": "চার লাইন নির্ভুল"
+     },
+     {
+      "title": "টাস্ক ৩: অনুচ্ছেদ টাইপ (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "নিচের অনুচ্ছেদটি টাইপ করুন:"
+       },
+       {
+        "type": "note",
+        "text": "আমি সম্ভাবনা ইনোভেশন হাবে কম্পিউটার শিখছি। প্রতিদিন দুই ঘণ্টা ক্লাস হয়। এখানে আমরা টাইপিং, মাইক্রোসফট ওয়ার্ড, ইন্টারনেট ও ই-মেইল শিখব। নিয়মিত অনুশীলন করলে আমি দ্রুত ও নির্ভুলভাবে বাংলা লিখতে পারব।"
+       },
+       {
+        "type": "step",
+        "text": "Typing Folder-এ \"Bangla_Practice\" নামে Save করুন"
+       }
+      ],
+      "done": "অনুচ্ছেদ টাইপ ও Save হয়েছে"
+     },
+     {
+      "title": "টাস্ক ৪: বিশেষ বর্ণ চ্যালেঞ্জ (৫ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "এই ১০টি শব্দ টাইপ করুন: বাংলাদেশ, দুঃখ, চাঁদ, পক্ষ, রাস্তা, সংবাদ, ক্ষমা, বিদ্যালয়, স্বপ্ন, উজ্জ্বল"
+       },
+       {
+        "type": "step",
+        "text": "না পারলে পাশের সহপাঠী বা ট্রেইনারের সাহায্য নিন"
+       }
+      ],
+      "done": "অন্তত ৮টি শব্দ নির্ভুল"
+     }
+    ],
+    "extras": [
+     {
+      "title": "আমার টাইপিং রেকর্ড",
+      "rows": [
+       [
+        "দিন",
+        "তারিখ",
+        "WPM",
+        "Accuracy (%)",
+        "মন্তব্য"
+       ],
+       [
+        "দিন ৩",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৪",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৫",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৬",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৭",
+        "",
+        "",
+        "",
+        ""
+       ]
+      ],
+      "note": "লক্ষ্য: কোর্স শেষে ১০–১৫ WPM এবং ৯০%-এর বেশি Accuracy"
+     }
+    ],
+    "selfCheck": [
+     "আমি Unicode ও ANSI-এর পার্থক্য বলতে পারি",
+     "আমি F12 দিয়ে বাংলা-ইংরেজি বদলাতে পারি",
+     "আমি ং, ঃ, ঁ টাইপ করতে পারি",
+     "আমি কয়েকটি যুক্তবর্ণ টাইপ করতে পারি",
+     "আমি Unibijoy Layout কোথায় পাওয়া যায় জানি"
+    ],
+    "homework": "পছন্দের বিষয়ে ১৫০ শব্দের একটি চিঠি বা অনুচ্ছেদ বাংলায় টাইপ করুন। দিন ৬-এর আগে মোবাইলে একটি Gmail Account খুলে রাখুন।"
+   },
+   "slides": 18
+  },
+  {
+   "day": 5,
+   "titleBn": "Microsoft Word – ১: ডকুমেন্ট তৈরি ও ফরম্যাটিং",
+   "titleEn": "Microsoft Word (Part 1)",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "Word-এর Interface, Ribbon ও Tab চিনতে পারবেন",
+     "নতুন Document তৈরি, Save, Save As ও Open করতে পারবেন",
+     "Text ও Paragraph Formatting এবং শর্টকাট ব্যবহার করতে পারবেন",
+     "সঠিক কাঠামোয় একটি আবেদনপত্র তৈরি করতে পারবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: নতুন Document ও Text Formatting (২০ মিনিট)",
+      "goal": "Document তৈরি, Save এবং লেখা ফরম্যাট করা",
+      "steps": [
+       {
+        "do": "Start → Word → Blank document",
+        "expect": "খালি পৃষ্ঠা খুলবে"
+       },
+       {
+        "do": "ট্রেইনারের দেওয়া তিন লাইন টাইপ করুন",
+        "expect": "লেখা পৃষ্ঠায় আসবে"
+       },
+       {
+        "do": "Ctrl + S → Browse → Class Work Folder → নাম \"Day5_Practice\" → Save",
+        "expect": "Title Bar-এ ফাইলের নাম দেখাবে"
+       },
+       {
+        "do": "প্রথম লাইন Mouse দিয়ে টেনে নির্বাচন করে Size ১৬ ও Bold (Ctrl + B) করুন",
+        "expect": "শিরোনাম বড় ও মোটা হবে"
+       },
+       {
+        "do": "একটি শব্দ Italic ও Underline করুন, আরেকটির রং বদলান",
+        "expect": "Home → Font-এর ব্যবহার"
+       },
+       {
+        "do": "একটি লাইন Ctrl + C করে নিচে Ctrl + V করুন; তারপর Ctrl + Z চাপুন",
+        "expect": "Copy-Paste ও Undo শিখবেন"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "ফাইল কোথায় Save হলো জানি না",
+        "fix": "File → Open → Recent থেকে খুলুন"
+       },
+       {
+        "problem": "বাংলা লেখা ভাঙছে",
+        "fix": "লেখা নির্বাচন করে Font Nirmala UI দিন"
+       },
+       {
+        "problem": "Ribbon লুকিয়ে গেছে",
+        "fix": "যেকোনো Tab-এ Double Click করুন বা Ctrl + F1"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: Paragraph Formatting ও আবেদনপত্র (২০ মিনিট)",
+      "goal": "Paragraph সাজানো, Find & Replace ও বানান যাচাই",
+      "steps": [
+       {
+        "do": "শিরোনামে Click করে Ctrl + E",
+        "expect": "শিরোনাম মাঝখানে যাবে"
+       },
+       {
+        "do": "মূল অনুচ্ছেদ নির্বাচন করে Ctrl + J",
+        "expect": "দুই পাশ সমান হবে"
+       },
+       {
+        "do": "Home → Line and Paragraph Spacing → 1.15",
+        "expect": "লাইনের মাঝে জায়গা ঠিক হবে"
+       },
+       {
+        "do": "কয়েকটি লাইন নির্বাচন করে Bullets বা Numbering দিন",
+        "expect": "তালিকা তৈরি হবে"
+       },
+       {
+        "do": "Ctrl + H: একটি শব্দ খুঁজে অন্য শব্দ দিয়ে Replace All",
+        "expect": "সব জায়গায় শব্দ বদলাবে"
+       },
+       {
+        "do": "লাল দাগ পড়া শব্দে Right Click করে সঠিক বানান বেছে নিন (বা F7)",
+        "expect": "বানান ঠিক হবে"
+       },
+       {
+        "do": "নমুনা আবেদনপত্রের কাঠামো অনুযায়ী ফরম্যাট ঠিক করে Ctrl + S",
+        "expect": "আবেদনপত্র তৈরি"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Justify করলে শব্দের মাঝে বেশি ফাঁক",
+        "fix": "লাইন শেষে অতিরিক্ত Enter বা Space আছে কি না দেখুন"
+       },
+       {
+        "problem": "Bullet-এর পর লেখা সরে গেছে",
+        "fix": "Home → Decrease Indent"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [],
+    "trainer": {
+     "prep": [
+      "সব পিসিতে Word (বা LibreOffice Writer) খোলা যায় কি না",
+      "নমুনা আবেদনপত্রের ফাইল প্রতিটি পিসিতে",
+      "ছাপানো শর্টকাট তালিকা"
+     ],
+     "tips": [
+      "একদিনে সব Feature নয়; বেশি ব্যবহৃত Feature ও শর্টকাটে জোর দিন",
+      "অনুশীলনের সময় ঘুরে ঘুরে প্রত্যেকের Save করা ফাইল দেখুন",
+      "মনে করিয়ে দিন: কাল Gmail Account ও CV-র তথ্য লাগবে"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ৩০ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: টাইপিং ওয়ার্ম-আপ (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "১০ মিনিট ইংরেজি টাইপিং অনুশীলন"
+       }
+      ],
+      "done": "১০ মিনিট টানা অনুশীলন"
+     },
+     {
+      "title": "টাস্ক ২: আবেদনপত্র তৈরি (২০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "ছুটির বা চাকরির একটি আবেদনপত্র বাংলা বা ইংরেজিতে লিখুন"
+       },
+       {
+        "type": "step",
+        "text": "কাঠামো: তারিখ, বরাবর (পদবি ও প্রতিষ্ঠান), বিষয়, সম্ভাষণ, মূল অংশ, বিনীত নিবেদক, নাম"
+       },
+       {
+        "type": "step",
+        "text": "বিষয় লাইন Bold, মূল অংশ Justify, Line Spacing ১.১৫"
+       },
+       {
+        "type": "step",
+        "text": "বাংলার জন্য Font Nirmala UI, Size ১২–১৩"
+       },
+       {
+        "type": "step",
+        "text": "বানান যাচাই করে Class Work-এ \"Application_নিজের নাম\" নামে Save করুন"
+       }
+      ],
+      "done": "ট্রেইনার আবেদনপত্র দেখে চেক করেছেন"
+     },
+     {
+      "title": "টাস্ক ৩: বোনাস (ঐচ্ছিক)",
+      "items": [
+       {
+        "type": "step",
+        "text": "সময় থাকলে একই আবেদনপত্র ইংরেজিতে লিখুন"
+       },
+       {
+        "type": "step",
+        "text": "Ctrl + H দিয়ে একটি শব্দ সব জায়গায় বদলান"
+       }
+      ],
+      "done": "ঐচ্ছিক"
+     }
+    ],
+    "extras": [],
+    "selfCheck": [
+     "আমি Word খুলে নতুন Document Save করতে পারি",
+     "আমি Save ও Save As-এর পার্থক্য জানি",
+     "আমি Bold, Italic, Font ও Size বদলাতে পারি",
+     "আমি Alignment ও Line Spacing ঠিক করতে পারি",
+     "আমি একটি আবেদনপত্রের অংশগুলো জানি"
+    ],
+    "homework": "নিজের CV-র জন্য তথ্য সংগ্রহ করে খাতায় লিখে আনুন: শিক্ষাগত যোগ্যতা, দক্ষতা, অভিজ্ঞতা (যদি থাকে), যোগাযোগের তথ্য, একটি পাসপোর্ট সাইজ ছবি (ফোনে)।"
+   },
+   "slides": 18
+  },
+  {
+   "day": 6,
+   "titleBn": "Microsoft Word – ২ (CV) এবং ইন্টারনেট ও Google Drive",
+   "titleEn": "Word (Part 2), Internet & Cloud",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "Table, Picture, Page Setup ও Page Number ব্যবহার করতে পারবেন",
+     "নিজের CV তৈরি করে PDF হিসেবে Save করতে পারবেন",
+     "Browser ও Google সার্চ কার্যকরভাবে ব্যবহার করতে পারবেন",
+     "Google Drive-এ ফাইল Upload ও Share করতে পারবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: CV তৈরি: Table, ছবি ও PDF (২০ মিনিট)",
+      "goal": "Table ও ছবিসহ এক পৃষ্ঠার CV তৈরি করে PDF করা",
+      "steps": [
+       {
+        "do": "ট্রেইনারের CV টেমপ্লেট খুলুন; Layout → Margins → Normal, Size → A4",
+        "expect": "পৃষ্ঠা প্রস্তুত"
+       },
+       {
+        "do": "উপরে নাম (Size ১৮–২০, Bold) ও যোগাযোগের তথ্য লিখুন",
+        "expect": "CV-র শিরোনাম অংশ"
+       },
+       {
+        "do": "Insert → Table → ৪ কলাম × ৪ সারি: পরীক্ষা, প্রতিষ্ঠান, সাল, ফলাফল",
+        "expect": "শিক্ষাগত যোগ্যতার টেবিল"
+       },
+       {
+        "do": "সারি লাগলে Table-এ Right Click → Insert → Insert Rows Below",
+        "expect": "নতুন সারি যোগ হবে"
+       },
+       {
+        "do": "Insert → Pictures → This Device থেকে ছবি; Wrap Text → Square দিয়ে ডান কোণে বসান",
+        "expect": "ছবি ঠিক জায়গায়"
+       },
+       {
+        "do": "Insert → Page Number → Bottom of Page",
+        "expect": "পৃষ্ঠা নম্বর যোগ হবে"
+       },
+       {
+        "do": "File → Save As → Browse → Save as type: PDF → Save",
+        "expect": "CV-র PDF তৈরি হবে"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "ছবি দিলে লেখা সরে যাচ্ছে",
+        "fix": "ছবিতে Click → Wrap Text → Square বা In Front of Text"
+       },
+       {
+        "problem": "Save as type-এ PDF নেই",
+        "fix": "File → Export → Create PDF/XPS"
+       },
+       {
+        "problem": "Table-এর লাইন দেখা যাচ্ছে না",
+        "fix": "Table Design → Borders → All Borders"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: Browser, সার্চ ও Google Drive (২০ মিনিট)",
+      "goal": "ওয়েবসাইট খোলা, সার্চ, Bookmark এবং Drive-এ CV রাখা ও Share",
+      "steps": [
+       {
+        "do": "Chrome খুলে Address Bar-এ skills.sombhabona.org লিখে Enter",
+        "expect": "ওয়েবসাইট খুলবে"
+       },
+       {
+        "do": "Ctrl + D চেপে Bookmark করুন",
+        "expect": "Bookmark সংরক্ষণ হবে"
+       },
+       {
+        "do": "Ctrl + T দিয়ে নতুন Tab-এ সার্চ করুন: e-passport site:gov.bd",
+        "expect": "শুধু সরকারি সাইটের ফল আসবে"
+       },
+       {
+        "do": "drive.google.com খুলে নিজের Gmail দিয়ে Sign in করুন",
+        "expect": "নিজের Google Drive খুলবে"
+       },
+       {
+        "do": "New → File upload → CV-র PDF নির্বাচন করুন",
+        "expect": "Drive-এ CV দেখা যাবে"
+       },
+       {
+        "do": "ফাইলে Right Click → Share → General access: Anyone with the link → Copy link",
+        "expect": "Share লিংক কপি হবে"
+       },
+       {
+        "do": "মোবাইলের Drive অ্যাপে একটি ছবি Upload করে পিসিতে Download করুন",
+        "expect": "ফোন থেকে পিসিতে ফাইল আসবে"
+       },
+       {
+        "do": "কাজ শেষে উপরের ডানে Profile ছবি → Sign out",
+        "expect": "অন্য কেউ আপনার Account খুলতে পারবে না"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Sign in-এর সময় ফোনে কোড আসছে না",
+        "fix": "\"Try another way\" চাপুন বা নেটওয়ার্ক দেখুন"
+       },
+       {
+        "problem": "Upload আটকে আছে",
+        "fix": "ইন্টারনেট সংযোগ দেখুন; ছোট ফাইল দিয়ে চেষ্টা করুন"
+       },
+       {
+        "problem": "ল্যাবের পিসিতে আগের কারো Account খোলা",
+        "fix": "তার Account থেকে Sign out করে তারপর নিজেরটায় ঢুকুন"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [],
+    "trainer": {
+     "prep": [
+      "CV টেমপ্লেট (Word) প্রতিটি পিসিতে",
+      "ইন্টারনেট সংযোগ পরীক্ষা",
+      "যাদের Gmail নেই তাদের তালিকা; মোবাইলে Account খুলতে সহায়তা"
+     ],
+     "tips": [
+      "একই নেটওয়ার্ক থেকে একসাথে অনেক নতুন Gmail খুললে Google ব্লক করতে পারে; মোবাইল ডেটায় খুলতে বলুন",
+      "ক্লাস শেষে প্রতিটি পিসি থেকে Google Account Sign out হয়েছে কি না নিজে যাচাই করুন",
+      "CV-তে ব্যক্তিগত Password বা ব্যাংক তথ্য রাখতে নিষেধ করুন"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "সব পিসি থেকে Google Account Sign out হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ৩০ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: টাইপিং ওয়ার্ম-আপ (১০ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "১০ মিনিট ইংরেজি বা বাংলা টাইপিং অনুশীলন"
+       }
+      ],
+      "done": "১০ মিনিট টানা অনুশীলন"
+     },
+     {
+      "title": "টাস্ক ২: CV সম্পূর্ণ করা (১২ মিনিট)",
+      "items": [
+       {
+        "type": "note",
+        "text": "CV-তে এই অংশগুলো আছে কি না দেখুন: নাম ও যোগাযোগ, ক্যারিয়ার উদ্দেশ্য, শিক্ষাগত যোগ্যতা (Table), দক্ষতা, প্রশিক্ষণ/অভিজ্ঞতা, রেফারেন্স"
+       },
+       {
+        "type": "step",
+        "text": "বানান যাচাই (F7) করুন"
+       },
+       {
+        "type": "step",
+        "text": "Word (.docx) ও PDF দুই ফরম্যাটে \"CV_নিজের নাম\" নামে Save করুন"
+       }
+      ],
+      "done": "দুই ফরম্যাটে Save হয়েছে"
+     },
+     {
+      "title": "টাস্ক ৩: Drive-এ CV রাখা (৫ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "CV-র PDF Google Drive-এ Upload করুন"
+       },
+       {
+        "type": "step",
+        "text": "Share লিংক কপি করে Notepad-এ রেখে দিন"
+       },
+       {
+        "type": "step",
+        "text": "কাজ শেষে Sign out করুন"
+       }
+      ],
+      "done": "Drive-এ CV আছে (দিন ৭-এ Email-এ লাগবে)"
+     },
+     {
+      "title": "টাস্ক ৪: সার্চ চ্যালেঞ্জ (৩ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "Google-এ খুঁজে উত্তর ও উৎসের লিংক লিখুন:"
+       },
+       {
+        "type": "note",
+        "text": "(ক) জাতীয় তথ্য বাতায়নের ওয়েবসাইটের ঠিকানা কী?"
+       },
+       {
+        "type": "note",
+        "text": "(খ) ই-পাসপোর্টের অফিসিয়াল ওয়েবসাইট কোনটি?"
+       }
+      ],
+      "done": "দুটি উত্তর ও লিংক লেখা হয়েছে"
+     }
+    ],
+    "extras": [],
+    "selfCheck": [
+     "আমি Word-এ Table যোগ করে সারি বাড়াতে পারি",
+     "আমি ছবি যোগ করে Wrap Text দিয়ে সাজাতে পারি",
+     "আমি Word ফাইলকে PDF করতে পারি",
+     "আমি site: দিয়ে সার্চ করতে পারি",
+     "আমি Drive-এ ফাইল Upload ও Share করতে পারি",
+     "আমি কাজ শেষে Sign out করতে মনে রাখি"
+    ],
+    "homework": "CV-তে প্রয়োজনীয় সংশোধন করে Drive-এ নতুন সংস্করণ রাখুন। দিন ৭-এর ফাইনাল পরীক্ষার জন্য সব দিনের বিষয় রিভিশন দিন।"
+   },
+   "slides": 17
+  },
+  {
+   "day": 7,
+   "titleBn": "E-mail, ডিজিটাল নিরাপত্তা, ই-সেবা ও ফাইনাল পরীক্ষা",
+   "titleEn": "E-mail, Digital Safety & Final Exam",
+   "guide": {
+    "intro": "কীভাবে ব্যবহার করবেন: ট্রেইনার প্রজেক্টরে প্রতিটি ধাপ দেখাবেন, তারপর শিক্ষার্থীরা একসাথে নিজের কম্পিউটারে করবেন। প্রতিটি ধাপ শেষে \"ফলাফল\" মিলিয়ে ডানের ঘরে টিক দিন।",
+    "goals": [
+     "Email লিখে Attachment যুক্ত করে পাঠাতে, Reply ও Forward করতে পারবেন",
+     "শক্তিশালী Password, 2-Step Verification ও Backup Code ব্যবহার করতে পারবেন",
+     "Phishing, Scam ও ভুয়া তথ্য চিনতে পারবেন",
+     "সরকারি ই-সেবা সম্পর্কে জানবেন এবং ফাইনাল পরীক্ষায় অংশ নেবেন"
+    ],
+    "labs": [
+     {
+      "title": "ল্যাব ১: Gmail: Email লেখা ও পাঠানো (১৪ মিনিট)",
+      "goal": "Attachment সহ পেশাদার Email পাঠানো, Reply, Forward ও Signature",
+      "steps": [
+       {
+        "do": "gmail.com খুলে নিজের Account-এ Sign in করুন",
+        "expect": "Inbox খুলবে"
+       },
+       {
+        "do": "Compose (লিখুন) বাটনে Click করুন",
+        "expect": "নতুন Email-এর উইন্ডো"
+       },
+       {
+        "do": "To-তে ট্রেইনারের Email, Subject-এ স্পষ্ট বিষয় লিখুন",
+        "expect": "প্রাপক ও বিষয় ঠিক"
+       },
+       {
+        "do": "সম্ভাষণ, ২–৩ লাইনের মূল কথা ও সমাপ্তি লিখুন",
+        "expect": "Email-এর মূল অংশ"
+       },
+       {
+        "do": "Attachment: পেপার ক্লিপ Icon (কম্পিউটার থেকে) বা Drive Icon (Drive থেকে) দিয়ে CV যুক্ত করুন",
+        "expect": "নিচে CV-র নাম দেখাবে"
+       },
+       {
+        "do": "Send চাপুন; বাম পাশের Sent-এ গিয়ে দেখুন",
+        "expect": "Email পাঠানো হয়েছে"
+       },
+       {
+        "do": "ট্রেইনারের পাঠানো Email-এ Reply ও Forward অনুশীলন করুন",
+        "expect": "Reply ও Forward-এর পার্থক্য বুঝবেন"
+       },
+       {
+        "do": "গিয়ার Icon → See all settings → Signature → Create new → নাম ও মোবাইল → Save Changes",
+        "expect": "প্রতিটি Email-এর নিচে Signature"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Attachment আপলোড হচ্ছে না",
+        "fix": "ফাইলের আকার ২৫ MB-এর কম কি না দেখুন; Drive থেকে যুক্ত করুন"
+       },
+       {
+        "problem": "Email Spam-এ চলে গেছে",
+        "fix": "প্রাপককে Spam Folder দেখতে বলুন"
+       },
+       {
+        "problem": "ভুল ঠিকানায় পাঠিয়েছি",
+        "fix": "Send-এর পরপর নিচে \"Undo\" চাপুন (কয়েক সেকেন্ড সময় থাকে)"
+       }
+      ]
+     },
+     {
+      "title": "ল্যাব ২: 2-Step Verification ও Phishing চেনা (১৪ মিনিট)",
+      "goal": "নিজের Account সুরক্ষিত করা এবং প্রতারণামূলক বার্তা চেনা",
+      "steps": [
+       {
+        "do": "myaccount.google.com → Security (নিরাপত্তা) খুলুন",
+        "expect": "নিরাপত্তা পৃষ্ঠা"
+       },
+       {
+        "do": "2-Step Verification → Get started; নির্দেশনা অনুযায়ী ফোন নম্বর ও কোড দিন",
+        "expect": "2-Step চালু হবে"
+       },
+       {
+        "do": "Backup codes তৈরি করে খাতায় লিখে নিরাপদ জায়গায় রাখুন",
+        "expect": "ফোন হারালেও Account খোলা যাবে"
+       },
+       {
+        "do": "ট্রেইনারের দেখানো ৫টি নমুনা বার্তা দেখে কোনটি Phishing তা বলুন",
+        "expect": "লক্ষণগুলো চিনতে শিখবেন"
+       },
+       {
+        "do": "কাজ শেষে Sign out করুন",
+        "expect": "Account নিরাপদ"
+       }
+      ],
+      "problems": [
+       {
+        "problem": "Password নিজে টাইপ করার সময় কেউ দেখছে",
+        "fix": "Password কাউকে দেখাবেন না, ট্রেইনারকেও না"
+       },
+       {
+        "problem": "ফোনে কোড আসছে না",
+        "fix": "নেটওয়ার্ক দেখুন, কিছুক্ষণ পরে আবার চেষ্টা করুন"
+       }
+      ]
+     }
+    ],
+    "shortcuts": [],
+    "trainer": {
+     "prep": [
+      "ইন্টারনেট এবং বিকল্প হিসেবে মোবাইল হটস্পট",
+      "নমুনা Phishing বার্তার স্ক্রিনশট",
+      "ফাইনাল পরীক্ষার লিংক ও সবার লগইন যাচাই",
+      "শিক্ষার্থীদের মোবাইল ফোন (2-Step-এর জন্য)"
+     ],
+     "tips": [
+      "তাত্ত্বিক ও ব্যবহারিক অংশ ঠিক সময়ে শেষ করুন, যাতে পরীক্ষা পুরো ৪০ মিনিট পায়",
+      "শিক্ষার্থীরা নিজের Password ট্রেইনারকেও দেখাবে না",
+      "ফোন হারালে যেন Account বন্ধ না হয়, সেজন্য Backup Code রাখার উপর জোর দিন"
+     ],
+     "checklist": [
+      "সব শিক্ষার্থী দুটি ল্যাবের সব ধাপ শেষ করেছে",
+      "যারা পিছিয়ে আছে তাদের নাম লিখে রাখা হয়েছে (পরের দিন সহায়তা)",
+      "শিক্ষার্থীদের ফাইল নিজ নিজ Folder-এ Save হয়েছে",
+      "সব পিসি থেকে Google Account Sign out হয়েছে",
+      "পিসির Setting আগের অবস্থায় ফেরানো হয়েছে"
+     ]
+    }
+   },
+   "practice": {
+    "instructions": "নির্দেশনা: মোট সময় ২১ মিনিট। টাস্কগুলো ক্রমানুসারে করুন। প্রতিটি টাস্ক শেষে \"কাজ শেষ\" ঘরে টিক দিন। আটকে গেলে হাত তুলুন; ট্রেইনার বা সহকারী সাহায্য করবেন। সব ফাইল নিজের নামের Folder-এ Save করুন।",
+    "tasks": [
+     {
+      "title": "টাস্ক ১: সমাপনী টাস্ক: CV সহ Email (১২ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "ট্রেইনারকে একটি পেশাদার Email পাঠান"
+       },
+       {
+        "type": "step",
+        "text": "Subject: Day 7 Task – নিজের নাম – CV"
+       },
+       {
+        "type": "step",
+        "text": "মূল অংশ: সম্ভাষণ, নিজের পরিচয় ও কেন পাঠাচ্ছেন (২–৩ লাইন), সমাপ্তি"
+       },
+       {
+        "type": "step",
+        "text": "CV-র PDF Attachment হিসেবে যুক্ত করুন"
+       },
+       {
+        "type": "step",
+        "text": "Signature আছে কি না দেখে Send করুন"
+       }
+      ],
+      "done": "ট্রেইনার Email পেয়েছেন (ব্যবহারিক নম্বরের অংশ)"
+     },
+     {
+      "title": "টাস্ক ২: চূড়ান্ত Speed Test (৯ মিনিট)",
+      "items": [
+       {
+        "type": "step",
+        "text": "৩ মিনিটের ইংরেজি টাইপিং টেস্ট দিন"
+       },
+       {
+        "type": "step",
+        "text": "ফল রেকর্ড টেবিলে লিখে দিন ৩-এর সাথে তুলনা করুন"
+       }
+      ],
+      "done": "ফল রেকর্ড হয়েছে"
+     },
+     {
+      "title": "টাস্ক ৩: বাসার অনুশীলন: Phishing চিনুন (ঐচ্ছিক)",
+      "items": [
+       {
+        "type": "step",
+        "text": "নিচের ৫টি বার্তার প্রতিটির পাশে লিখুন: নিরাপদ, নাকি Phishing/Scam"
+       }
+      ],
+      "done": "ঐচ্ছিক"
+     }
+    ],
+    "extras": [
+     {
+      "title": "আমার টাইপিং রেকর্ড",
+      "rows": [
+       [
+        "দিন",
+        "তারিখ",
+        "WPM",
+        "Accuracy (%)",
+        "মন্তব্য"
+       ],
+       [
+        "দিন ৩",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৪",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৫",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৬",
+        "",
+        "",
+        "",
+        ""
+       ],
+       [
+        "দিন ৭",
+        "",
+        "",
+        "",
+        ""
+       ]
+      ],
+      "note": "বাসার অনুশীলন: কোনটি নিরাপদ, কোনটি Phishing/Scam?"
+     },
+     {
+      "title": "",
+      "rows": [
+       [
+        "বার্তা",
+        "আমার উত্তর"
+       ],
+       [
+        "\"আপনার বিকাশ অ্যাকাউন্ট বন্ধ হয়ে যাবে! এখনই এই লিংকে PIN দিন: bkash-verify.xyz\"",
+        ""
+       ],
+       [
+        "\"প্রিয় শিক্ষার্থী, আগামীকাল ক্লাস সকাল ১০টায় শুরু হবে। — সম্ভাবনা ইনোভেশন হাব\"",
+        ""
+       ],
+       [
+        "\"অভিনন্দন! আপনি ৫০,০০০ টাকা লটারি জিতেছেন। পুরস্কার পেতে OTP পাঠান।\"",
+        ""
+       ],
+       [
+        "\"Google: আপনার Account-এ নতুন ডিভাইস থেকে Sign in হয়েছে। আপনি না হলে Account পরীক্ষা করুন।\"",
+        ""
+       ],
+       [
+        "\"আমি তোমার বন্ধু, নতুন নম্বর। জরুরি ২০০০ টাকা পাঠাও, পরে দেব।\"",
+        ""
+       ]
+      ]
+     }
+    ],
+    "selfCheck": [
+     "আমি Attachment সহ Email পাঠাতে পারি",
+     "আমি To, Cc ও Bcc-এর পার্থক্য জানি",
+     "আমি শক্তিশালী Password তৈরি করতে পারি",
+     "আমার Account-এ 2-Step Verification চালু আছে",
+     "আমি Phishing বার্তার অন্তত ৩টি লক্ষণ বলতে পারি"
+    ],
+    "homework": "নিয়মিত টাইপিং অনুশীলন চালিয়ে যান। ASSET প্রকল্পের কোর্সে আগ্রহী হলে নির্ধারিত ফর্ম পূরণ করুন।"
+   },
+   "slides": 18
+  }
+ ],
+ "questions": [
+  {
+   "code": "D1-Q01",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "IPO-এর পূর্ণরূপ কোনটি?",
+   "options": [
+    "Input–Process–Output",
+    "Internet–Program–Online",
+    "Input–Print–Output",
+    "Information–Process–Order"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q02",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "প্রক্রিয়াজাত (Processed) Data-কে কী বলে?",
+   "options": [
+    "Program",
+    "Information",
+    "File",
+    "Folder"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q03",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "কম্পিউটার বন্ধ করার সঠিক উপায় কোনটি?",
+   "options": [
+    "সরাসরি বিদ্যুতের সুইচ বন্ধ করা",
+    "Start → Power → Shut down",
+    "শুধু Monitor বন্ধ করা",
+    "Keyboard খুলে ফেলা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q04",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "একটি File বা Folder খুলতে সাধারণত কী করতে হয়?",
+   "options": [
+    "Right Click",
+    "Double Click",
+    "Drag",
+    "Scroll"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q05",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Rename, Copy-এর মতো অপশনের মেনু আনতে কোন ক্লিক করতে হয়?",
+   "options": [
+    "Left Click",
+    "Double Click",
+    "Right Click",
+    "Scroll"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D1-Q06",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Delete করা ফাইল সাময়িকভাবে কোথায় থাকে?",
+   "options": [
+    "Desktop",
+    "Taskbar",
+    "Recycle Bin",
+    "Start Menu"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D1-Q07",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "File বা Folder-এর নাম পরিবর্তনের শর্টকাট কোনটি?",
+   "options": [
+    "F2",
+    "F5",
+    "Ctrl + P",
+    "Esc"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q08",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "File Explorer খোলার শর্টকাট কোনটি?",
+   "options": [
+    "Windows + E",
+    "Ctrl + E",
+    "Alt + F4",
+    "Windows + L"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q09",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Recycle Bin থেকে ফাইল আগের জায়গায় ফেরত আনতে কোন অপশন ব্যবহার করবেন?",
+   "options": [
+    "Delete",
+    "Restore",
+    "Rename",
+    "Copy"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q10",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "একটি ফাইল এক Folder থেকে সরিয়ে অন্য Folder-এ নিতে (Move) কোনটি করবেন?",
+   "options": [
+    "Copy + Paste",
+    "Cut + Paste",
+    "Delete + Undo",
+    "Rename"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q11",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Notepad-এ Ctrl + S চাপলে কী হয়?",
+   "options": [
+    "ফাইল Save হয়",
+    "সব লেখা নির্বাচন হয়",
+    "সার্চ খোলে",
+    "কম্পিউটার বন্ধ হয়"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q12",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Drag & Drop দিয়ে কী করা যায়?",
+   "options": [
+    "ফাইল খোলা",
+    "কোনো কিছু টেনে অন্য জায়গায় সরানো",
+    "প্রিন্ট করা",
+    "ফাইল স্থায়ীভাবে মোছা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q13",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Data ও Information-এর পার্থক্য একটি উদাহরণসহ লিখুন।",
+   "modelAnswer": "Data হলো কাঁচা, অপ্রক্রিয়াজাত তথ্য (যেমন: তিন বিষয়ের নম্বর ৮০, ৭৫, ৯০)। Information হলো প্রক্রিয়াজাত, অর্থবহ তথ্য (যেমন: মোট ২৪৫, ফলাফল পাস)।"
+  },
+  {
+   "code": "D1-Q14",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "File ও Folder-এর পার্থক্য লিখুন।",
+   "modelAnswer": "File হলো লেখা, ছবি বা গানের মতো তথ্যের একক। Folder হলো একাধিক File বা Folder গুছিয়ে রাখার জায়গা।"
+  },
+  {
+   "code": "D1-Q15",
+   "day": 1,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "কম্পিউটার সঠিকভাবে বন্ধ করার ধাপগুলো লিখুন।",
+   "modelAnswer": "খোলা কাজ Save করে Program বন্ধ করা → Start → Power → Shut down → পুরো বন্ধ হলে প্রয়োজনে বিদ্যুতের সুইচ বন্ধ।"
+  },
+  {
+   "code": "D1-Q16",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Input Device?",
+   "options": [
+    "Monitor",
+    "Printer",
+    "Keyboard",
+    "Speaker"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D1-Q17",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Output Device?",
+   "options": [
+    "Mouse",
+    "Scanner",
+    "Monitor",
+    "Microphone"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D1-Q18",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Laptop কোন ধরনের কম্পিউটার?",
+   "options": [
+    "Supercomputer",
+    "বহনযোগ্য ব্যক্তিগত কম্পিউটার",
+    "Server",
+    "Mainframe"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q19",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Windows-এ Taskbar সাধারণত স্ক্রিনের কোথায় থাকে?",
+   "options": [
+    "উপরে",
+    "নিচে",
+    "ডানে",
+    "মাঝখানে"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q20",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "C:\\Users\\Rahim\\Documents\\CV.docx — এখানে CV.docx কী?",
+   "options": [
+    "Drive",
+    "Folder",
+    "File",
+    "Program"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D1-Q21",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Shift + Delete দিয়ে ফাইল মুছলে কী হয়?",
+   "options": [
+    "Recycle Bin-এ যায়",
+    "Recycle Bin-এ না গিয়ে সরাসরি মুছে যায়",
+    "কপি হয়",
+    "নাম বদলায়"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q22",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Server-এর প্রধান কাজ কী?",
+   "options": [
+    "গান বাজানো",
+    "অনেক কম্পিউটারকে তথ্য ও সেবা দেওয়া",
+    "শুধু গেম খেলা",
+    "প্রিন্ট করা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D1-Q23",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Mouse-এর চারটি কাজের নাম লিখে প্রতিটি কী করে লিখুন।",
+   "modelAnswer": "Click: নির্বাচন করা; Double Click: খোলা; Right Click: অপশন মেনু আনা; Drag & Drop: টেনে সরানো।"
+  },
+  {
+   "code": "D1-Q24",
+   "day": 1,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Copy-Paste ও Cut-Paste-এর পার্থক্য লিখুন।",
+   "modelAnswer": "Copy-Paste করলে মূল ফাইল আগের জায়গায় থাকে এবং নতুন জায়গায় একটি কপি হয়। Cut-Paste করলে ফাইলটি আগের জায়গা থেকে সরে নতুন জায়গায় চলে যায় (Move)।"
+  },
+  {
+   "code": "D1-Q25",
+   "day": 1,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "কম্পিউটারের জনক বলা হয় কাকে?",
+   "options": [
+    "চার্লস ব্যাবেজ",
+    "বিল গেটস",
+    "স্টিভ জবস",
+    "আইজ্যাক নিউটন"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q26",
+   "day": 1,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Windows Operating System কোন কোম্পানির তৈরি?",
+   "options": [
+    "Apple",
+    "Google",
+    "Microsoft",
+    "Samsung"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D1-Q27",
+   "day": 1,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "কম্পিউটার দ্রুত লক করার শর্টকাট কোনটি?",
+   "options": [
+    "Windows + L",
+    "Ctrl + L",
+    "Alt + L",
+    "Shift + L"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q28",
+   "day": 1,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "খোলা উইন্ডো বা Program বন্ধ করার শর্টকাট কোনটি?",
+   "options": [
+    "Alt + F4",
+    "Ctrl + S",
+    "Windows + D",
+    "F2"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q29",
+   "day": 1,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Windows-এ স্ক্রিনের ছবি (Screenshot) নিতে কোন কী ব্যবহার হয়?",
+   "options": [
+    "Print Screen (PrtSc)",
+    "Esc",
+    "Tab",
+    "Caps Lock"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D1-Q30",
+   "day": 1,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "ক্লাসে বলা হয়নি এমন দৈনন্দিন জীবনে কম্পিউটার বা স্মার্টফোন ব্যবহারের ৩টি উদাহরণ লিখুন।",
+   "modelAnswer": "যেকোনো ৩টি যুক্তিসঙ্গত উদাহরণ, যেমন: ট্রেন বা বাসের টিকিট কাটা, ভিডিও কল, অনলাইন কেনাকাটা, মোবাইল ব্যাংকিং, অনলাইন ক্লাস।"
+  },
+  {
+   "code": "D2-Q01",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "কম্পিউটারের \"মস্তিষ্ক\" বলা হয় কোনটিকে?",
+   "options": [
+    "Monitor",
+    "CPU",
+    "Keyboard",
+    "Hard Disk"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q02",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "কোনটি অস্থায়ী (Volatile) মেমোরি, বিদ্যুৎ বন্ধ হলে তথ্য মুছে যায়?",
+   "options": [
+    "ROM",
+    "HDD",
+    "RAM",
+    "SSD"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D2-Q03",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "1 GB সমান কত MB?",
+   "options": [
+    "100",
+    "512",
+    "1000",
+    "1024"
+   ],
+   "correct": 3
+  },
+  {
+   "code": "D2-Q04",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Output Device?",
+   "options": [
+    "Scanner",
+    "Mouse",
+    "Printer",
+    "Microphone"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D2-Q05",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Monitor বা TV-তে ছবি ও শব্দ একসাথে পাঠাতে সাধারণত কোন Port ব্যবহৃত হয়?",
+   "options": [
+    "HDMI",
+    "LAN",
+    "Audio",
+    "VGA"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D2-Q06",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Operating System?",
+   "options": [
+    "MS Word",
+    "Google Chrome",
+    "Windows",
+    "VLC"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D2-Q07",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "MS Word কোন ধরনের Software?",
+   "options": [
+    "Operating System",
+    "Application Software",
+    "Driver",
+    "Utility"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q08",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Pirated (Crack) Software ব্যবহারের প্রধান ঝুঁকি কোনটি?",
+   "options": [
+    "দ্রুত চলে",
+    "ভাইরাস ও তথ্য চুরির আশঙ্কা",
+    "নিয়মিত আপডেট পাওয়া যায়",
+    "ভালো সাপোর্ট পাওয়া যায়"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q09",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Not Responding হয়ে আটকে থাকা Program বন্ধ করতে কোনটি ব্যবহার করা হয়?",
+   "options": [
+    "Control Panel",
+    "Task Manager",
+    "File Explorer",
+    "Recycle Bin"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q10",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Task Manager খোলার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + Shift + Esc",
+    "Ctrl + Alt + S",
+    "Windows + T",
+    "Alt + Tab"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D2-Q11",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Pen Drive খুলে নেওয়ার আগে কী করা উচিত?",
+   "options": [
+    "সরাসরি টেনে খোলা",
+    "Eject করে তারপর খোলা",
+    "কম্পিউটার Restart করা",
+    "Format করা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q12",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিজের পিসির Processor ও RAM দেখতে কোথায় যাবেন?",
+   "options": [
+    "Settings → System → About",
+    "Recycle Bin",
+    "Paint",
+    "Notepad"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D2-Q13",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Hardware ও Software-এর পার্থক্য দুটি করে উদাহরণসহ লিখুন।",
+   "modelAnswer": "Hardware স্পর্শ করা যায় এমন যন্ত্রাংশ (Keyboard, Monitor)। Software হলো নির্দেশনার সমষ্টি, স্পর্শ করা যায় না (Windows, MS Word)।"
+  },
+  {
+   "code": "D2-Q14",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "RAM ও ROM-এর একটি করে পার্থক্য লিখুন।",
+   "modelAnswer": "RAM অস্থায়ী; বিদ্যুৎ গেলে তথ্য মুছে যায় এবং চলমান কাজ রাখে। ROM স্থায়ী; কম্পিউটার চালুর প্রাথমিক নির্দেশনা রাখে।"
+  },
+  {
+   "code": "D2-Q15",
+   "day": 2,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Software Install করার সময় কী কী সতর্কতা নেবেন?",
+   "modelAnswer": "অফিসিয়াল উৎস থেকে নামানো; Crack/Pirated ব্যবহার না করা; অপ্রয়োজনীয় Bundled Software-এর টিক তুলে দেওয়া; Antivirus চালু রাখা।"
+  },
+  {
+   "code": "D2-Q16",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "HDD-এর তুলনায় SSD-এর প্রধান সুবিধা কোনটি?",
+   "options": [
+    "দাম সবসময় কম",
+    "গতি অনেক বেশি",
+    "আকারে বড়",
+    "বিদ্যুৎ লাগে না"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q17",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "১ Byte সমান কত Bit?",
+   "options": [
+    "৪",
+    "৮",
+    "১০",
+    "১৬"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q18",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Motherboard-এর কাজ কী?",
+   "options": [
+    "ছবি দেখানো",
+    "সব যন্ত্রাংশ যুক্ত করা",
+    "প্রিন্ট করা",
+    "শব্দ বাজানো"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q19",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "তারের মাধ্যমে ইন্টারনেট সংযোগের জন্য কোন Port?",
+   "options": [
+    "USB",
+    "HDMI",
+    "LAN (Ethernet)",
+    "Audio"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D2-Q20",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Antivirus কোন ধরনের Software?",
+   "options": [
+    "Application",
+    "Utility",
+    "Operating System",
+    "Game"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q21",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি ফ্রি (Open-source) Software?",
+   "options": [
+    "MS Office",
+    "VLC Media Player",
+    "Adobe Photoshop",
+    "Windows"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q22",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "PSU-এর কাজ কী?",
+   "options": [
+    "তথ্য সংরক্ষণ",
+    "বিদ্যুৎ সরবরাহ",
+    "ইন্টারনেট সংযোগ",
+    "ছবি দেখানো"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q23",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Input, Output ও Storage Device-এর দুটি করে উদাহরণ লিখুন।",
+   "modelAnswer": "Input: Keyboard, Mouse; Output: Monitor, Printer; Storage: Hard Disk/SSD, Pen Drive।"
+  },
+  {
+   "code": "D2-Q24",
+   "day": 2,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "ফাইল বা Folder Zip করা হয় কেন?",
+   "modelAnswer": "ফাইলের আকার কমে; অনেক ফাইল একটি ফাইলে রেখে সহজে পাঠানো বা সংরক্ষণ করা যায়।"
+  },
+  {
+   "code": "D2-Q25",
+   "day": 2,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Android Operating System কোন কোম্পানি তৈরি করেছে?",
+   "options": [
+    "Microsoft",
+    "Google",
+    "Apple",
+    "Nokia"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D2-Q26",
+   "day": 2,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Printer-কে কম্পিউটারের সাথে কাজ করাতে যে ছোট Software লাগে তাকে কী বলে?",
+   "options": [
+    "Driver",
+    "Browser",
+    "Game",
+    "Font"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D2-Q27",
+   "day": 2,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Cloud Storage নয়?",
+   "options": [
+    "Google Drive",
+    "OneDrive",
+    "Dropbox",
+    "Pen Drive"
+   ],
+   "correct": 3
+  },
+  {
+   "code": "D2-Q28",
+   "day": 2,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Laptop ভালো রাখতে কোনটি ভালো অভ্যাস?",
+   "options": [
+    "সবসময় ব্যাটারি ০% পর্যন্ত চালানো",
+    "অতিরিক্ত গরম জায়গায় রাখা",
+    "বাতাস চলাচলের জায়গায় শক্ত সমতলে ব্যবহার",
+    "বিছানা বা বালিশের উপর রেখে চালানো"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D2-Q29",
+   "day": 2,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "মোবাইলের Touchscreen কোন ধরনের Device?",
+   "options": [
+    "শুধু Input",
+    "শুধু Output",
+    "Input ও Output দুটোই",
+    "Storage"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D2-Q30",
+   "day": 2,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "আপনার মোবাইল ফোনের ৩টি Input ও ৩টি Output অংশের নাম লিখুন।",
+   "modelAnswer": "Input: Touchscreen, Microphone, Camera; Output: Screen (ডিসপ্লে), Speaker, Vibration।"
+  },
+  {
+   "code": "D3-Q01",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাম হাতের Home Row কী কোনগুলো?",
+   "options": [
+    "Q W E R",
+    "A S D F",
+    "Z X C V",
+    "J K L ;"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q02",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ডান হাতের Home Row কী কোনগুলো?",
+   "options": [
+    "U I O P",
+    "M , . /",
+    "J K L ;",
+    "H J K L"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D3-Q03",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "F ও J কী-তে ছোট উঁচু দাগ থাকে কেন?",
+   "options": [
+    "সাজানোর জন্য",
+    "না দেখে Home Row-এ আঙুল রাখার জন্য",
+    "কী শক্ত করার জন্য",
+    "এগুলো বেশি ব্যবহৃত হয় বলে"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q04",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "WPM-এর পূর্ণরূপ কোনটি?",
+   "options": [
+    "Words Per Minute",
+    "Writing Per Minute",
+    "Words Per Month",
+    "Work Per Minute"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D3-Q05",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Space Bar চাপতে কোন আঙুল ব্যবহার করা হয়?",
+   "options": [
+    "কনিষ্ঠা",
+    "তর্জনী",
+    "বৃদ্ধাঙ্গুল",
+    "মধ্যমা"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D3-Q06",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বড় হাতের অক্ষর টাইপ করতে কোন কী চেপে ধরে রাখতে হয়?",
+   "options": [
+    "Ctrl",
+    "Alt",
+    "Shift",
+    "Tab"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D3-Q07",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Cursor-এর বাম দিকের অক্ষর মুছতে কোন কী?",
+   "options": [
+    "Delete",
+    "Backspace",
+    "Enter",
+    "Esc"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q08",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Touch Typing মানে কী?",
+   "options": [
+    "Touch Screen-এ টাইপ করা",
+    "Keyboard-এর দিকে না তাকিয়ে টাইপ করা",
+    "এক আঙুলে টাইপ করা",
+    "জোরে কী চাপা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q09",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "টাইপিং শেখার শুরুতে কোনটিকে বেশি গুরুত্ব দেওয়া উচিত?",
+   "options": [
+    "গতি",
+    "নির্ভুলতা ও সঠিক আঙুল",
+    "জোরে চাপা",
+    "Keyboard দেখা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q10",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বড় হাতের \"R\" লিখতে কোন Shift ব্যবহার করবেন?",
+   "options": [
+    "বাম Shift",
+    "ডান Shift",
+    "যেকোনো একটি",
+    "Shift লাগে না"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q11",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাম হাতের কনিষ্ঠা আঙুল Home Row-এর কোন কী-তে থাকে?",
+   "options": [
+    "A",
+    "S",
+    "D",
+    "F"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D3-Q12",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "এই কোর্স শেষে বাস্তবসম্মত টাইপিং লক্ষ্য কোনটি?",
+   "options": [
+    "৫০ WPM",
+    "১০–১৫ WPM ও ৯০%-এর বেশি Accuracy",
+    "১০০ WPM",
+    "২ WPM"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q13",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "টাইপিংয়ের সময় সঠিক বসার ভঙ্গির ৩টি নিয়ম লিখুন।",
+   "modelAnswer": "পিঠ সোজা রাখা; স্ক্রিন চোখের সমান উচ্চতায়; কনুই প্রায় ৯০°; কবজি হালকা ঝুলিয়ে রাখা; দুই পা মেঝেতে (যেকোনো ৩টি)।"
+  },
+  {
+   "code": "D3-Q14",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "বাম হাতের কোন আঙুল Home Row-এর কোন কী-তে থাকে লিখুন।",
+   "modelAnswer": "কনিষ্ঠা – A, অনামিকা – S, মধ্যমা – D, তর্জনী – F।"
+  },
+  {
+   "code": "D3-Q15",
+   "day": 3,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "গতির আগে নির্ভুলতা কেন জরুরি?",
+   "modelAnswer": "ভুল অভ্যাস একবার গড়ে উঠলে পরে বদলানো কঠিন; নির্ভুলভাবে শিখলে গতি নিজে থেকেই বাড়ে এবং ভুল সংশোধনে সময় নষ্ট হয় না।"
+  },
+  {
+   "code": "D3-Q16",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Caps Lock চালু থাকলে কী হয়?",
+   "options": [
+    "সংখ্যা টাইপ হয় না",
+    "সব অক্ষর বড় হাতের হয়",
+    "লেখা মুছে যায়",
+    "ভাষা বদলে যায়"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q17",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "৩ মিনিটে ১৫০ অক্ষর টাইপ করলে WPM কত? (৫ অক্ষর = ১ শব্দ)",
+   "options": [
+    "৫",
+    "১০",
+    "১৫",
+    "৫০"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q18",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নতুন লাইনে যেতে কোন কী চাপবেন?",
+   "options": [
+    "Enter",
+    "Tab",
+    "Shift",
+    "Esc"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D3-Q19",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Accuracy ৯০% মানে কী?",
+   "options": [
+    "১০০ অক্ষরের মধ্যে ৯০টি সঠিক",
+    "৯০ শব্দ প্রতি মিনিটে",
+    "৯০ মিনিট অনুশীলন",
+    "৯০টি ভুল"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D3-Q20",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "G কী কোন আঙুল দিয়ে চাপবেন?",
+   "options": [
+    "বাম তর্জনী",
+    "ডান তর্জনী",
+    "বাম মধ্যমা",
+    "বাম কনিষ্ঠা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D3-Q21",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "টাইপিংয়ের সময় চোখ কোথায় থাকা উচিত?",
+   "options": [
+    "Keyboard-এ",
+    "স্ক্রিনে",
+    "হাতে",
+    "ঘড়িতে"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q22",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "প্রতিটি কী চাপার পর আঙুল কোথায় ফিরে আসবে?",
+   "options": [
+    "যেখানে খুশি",
+    "Home Row-এ",
+    "Keyboard-এর বাইরে",
+    "Space Bar-এ"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q23",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "WPM ও Accuracy কী, সংক্ষেপে লিখুন।",
+   "modelAnswer": "WPM: প্রতি মিনিটে কত শব্দ টাইপ হয় (৫ অক্ষর = ১ শব্দ)। Accuracy: টাইপ করা অক্ষরের কত শতাংশ সঠিক।"
+  },
+  {
+   "code": "D3-Q24",
+   "day": 3,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "টাইপিং শেখার সময় সাধারণ ৩টি ভুল লিখুন।",
+   "modelAnswer": "Keyboard-এর দিকে তাকানো; এক-দুই আঙুলে টাইপ; দ্রুত করতে গিয়ে ভুল বাড়ানো; ভুল ভঙ্গিতে বসা (যেকোনো ৩টি)।"
+  },
+  {
+   "code": "D3-Q25",
+   "day": 3,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "\"QWERTY\" নামটি কোথা থেকে এসেছে?",
+   "options": [
+    "আবিষ্কারকের নাম থেকে",
+    "Keyboard-এর উপরের অক্ষর সারির প্রথম ছয়টি অক্ষর থেকে",
+    "একটি কোম্পানির নাম থেকে",
+    "একটি দেশের নাম থেকে"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q26",
+   "day": 3,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "সব লেখা একসাথে নির্বাচন করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + A",
+    "Ctrl + S",
+    "Ctrl + Z",
+    "Ctrl + P"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D3-Q27",
+   "day": 3,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Tab কী-এর কাজ কোনটি?",
+   "options": [
+    "লেখা মুছে ফেলা",
+    "লেখাকে নির্দিষ্ট দূরত্বে সরানো বা ফর্মের পরের ঘরে যাওয়া",
+    "ফাইল Save করা",
+    "কম্পিউটার বন্ধ করা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q28",
+   "day": 3,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "দীর্ঘক্ষণ টাইপিংয়ে হাত ও কবজির ব্যথা এড়াতে কোনটি ভালো?",
+   "options": [
+    "বিরতি না নেওয়া",
+    "মাঝে মাঝে ছোট বিরতি ও হাত প্রসারণ",
+    "আরও জোরে কী চাপা",
+    "ঝুঁকে বসা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q29",
+   "day": 3,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ডাটা এন্ট্রি চাকরিতে সবচেয়ে বেশি দরকারি দক্ষতা কোনটি?",
+   "options": [
+    "ছবি আঁকা",
+    "দ্রুত ও নির্ভুল টাইপিং",
+    "গান গাওয়া",
+    "গাড়ি চালানো"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D3-Q30",
+   "day": 3,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "নিজের টাইপিং গতি বাড়াতে ৭ দিনের একটি ছোট অনুশীলন পরিকল্পনা লিখুন।",
+   "modelAnswer": "প্রতিদিন নির্দিষ্ট সময়ে ২০ মিনিট: ১০ মিনিট লেসন, ১০ মিনিট বাক্য; সপ্তাহে ২ বার ৩ মিনিটের Speed Test দিয়ে ফল লিখে রাখা; Accuracy ৯০%-এর বেশি রেখে ধীরে গতি বাড়ানো।"
+  },
+  {
+   "code": "D4-Q01",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বর্তমানে ইন্টারনেট ও সব ডিভাইসে বাংলা লেখার মানদণ্ড কোনটি?",
+   "options": [
+    "ANSI",
+    "ASCII",
+    "Unicode",
+    "Bijoy Classic"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D4-Q02",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "SutonnyMJ কোন ধরনের Font?",
+   "options": [
+    "Unicode",
+    "Legacy (ANSI)",
+    "English",
+    "Symbol"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q03",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"ami\" লিখলে কী আসে?",
+   "options": [
+    "আমি",
+    "অমি",
+    "আমী",
+    "এমি"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q04",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Keyboard-এ বাংলা/ইংরেজি বদলের ডিফল্ট কী কোনটি?",
+   "options": [
+    "F2",
+    "F5",
+    "F12",
+    "Esc"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D4-Q05",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"ং\" (অনুস্বার) টাইপ করতে কী লিখতে হয়?",
+   "options": [
+    "ng",
+    "nn",
+    "g",
+    "n"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q06",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"ঃ\" (বিসর্গ) টাইপ করতে কী লিখতে হয়?",
+   "options": [
+    ";",
+    ":",
+    "^",
+    "."
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q07",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"ঁ\" (চন্দ্রবিন্দু) টাইপ করতে কী লিখতে হয়?",
+   "options": [
+    "^",
+    "~",
+    "*",
+    "`"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q08",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Unibijoy কী?",
+   "options": [
+    "একটি পেইড Software",
+    "Avro-র ভিতরে Bijoy-এর মতো Layout, যা Unicode লেখে",
+    "একটি বাংলা Font",
+    "একটি ইংরেজি Layout"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q09",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Unicode বাংলা Font?",
+   "options": [
+    "SutonnyMJ",
+    "Nirmala UI",
+    "Arial",
+    "Times New Roman"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q10",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"Dhaka\" লিখলে কী আসে?",
+   "options": [
+    "ধাকা",
+    "ঢাকা",
+    "দাকা",
+    "ডাকা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q11",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"ক্ষ\" লিখতে কী টাইপ করবেন?",
+   "options": [
+    "kkh",
+    "kh",
+    "ksh",
+    "kk"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q12",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাংলা মোডে Avro-তে \".\" (ডট) চাপলে কী আসে?",
+   "options": [
+    "কমা",
+    "দাঁড়ি (।)",
+    "প্রশ্নবোধক চিহ্ন",
+    "কিছুই না"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q13",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Unicode ও ANSI বাংলার পার্থক্য লিখুন।",
+   "modelAnswer": "Unicode সার্বজনীন মানদণ্ড; সব ডিভাইস, ইন্টারনেট ও মোবাইলে ঠিকভাবে দেখায়। ANSI পুরনো পদ্ধতি; নির্দিষ্ট Font ছাড়া লেখা ভেঙে যায়।"
+  },
+  {
+   "code": "D4-Q14",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Avro Phonetic-এ \"বাংলাদেশ\" লিখতে কী টাইপ করবেন?",
+   "modelAnswer": "bangladesh"
+  },
+  {
+   "code": "D4-Q15",
+   "day": 4,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "যুক্তবর্ণ টাইপ করার নিয়ম একটি উদাহরণসহ লিখুন।",
+   "modelAnswer": "মাঝে স্বরবর্ণ ছাড়া দুটি ব্যঞ্জন পরপর লিখলে যুক্তবর্ণ হয়; যেমন: rasta → রাস্তা (st = স্ত), pokkho → পক্ষ (kkh = ক্ষ)।"
+  },
+  {
+   "code": "D4-Q16",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ANSI Font-এ লেখা বাংলা অন্য কম্পিউটারে ভেঙে যায় কেন?",
+   "options": [
+    "ইন্টারনেট না থাকায়",
+    "সেই Font না থাকলে লেখা পড়া যায় না, কারণ এটি সার্বজনীন মানদণ্ড নয়",
+    "ফাইল বড় হওয়ায়",
+    "Windows পুরনো হওয়ায়"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q17",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"d\" ও \"D\" লিখলে কী আসে?",
+   "options": [
+    "দুটোই দ",
+    "d = দ, D = ড",
+    "d = ড, D = দ",
+    "দুটোই ড"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q18",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"rasta\" লিখলে কী আসে?",
+   "options": [
+    "রাস্তা",
+    "রাসতা",
+    "রস্তা",
+    "রাশ্তা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q19",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Facebook বা Email-এ বাংলা লিখতে কোন পদ্ধতি ব্যবহার করা উচিত?",
+   "options": [
+    "Unicode",
+    "ANSI",
+    "Bijoy Classic",
+    "SutonnyMJ"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q20",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Bijoy Bayanno কী ধরনের Software?",
+   "options": [
+    "ফ্রি Software",
+    "লাইসেন্সকৃত (পেইড) Software",
+    "একটি Font",
+    "একটি Browser"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q21",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"sh\" ও \"Sh\" লিখলে কী আসে?",
+   "options": [
+    "শ ও ষ",
+    "স ও শ",
+    "ষ ও স",
+    "দুটোই স"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q22",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Phonetic-এ \"kh\" লিখলে কোন বর্ণ আসে?",
+   "options": [
+    "ক",
+    "খ",
+    "গ",
+    "ঘ"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D4-Q23",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Avro Phonetic-এ বড়-ছোট হাতের অক্ষর কেন গুরুত্বপূর্ণ? দুটি উদাহরণ দিন।",
+   "modelAnswer": "বড় ও ছোট হাতের অক্ষরে আলাদা বর্ণ আসে; যেমন: d = দ কিন্তু D = ড; t = ত কিন্তু T = ট; n = ন কিন্তু N = ণ।"
+  },
+  {
+   "code": "D4-Q24",
+   "day": 4,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "বাংলা লেখায় বক্স বা ভাঙা অক্ষর দেখালে কী করবেন?",
+   "modelAnswer": "লেখা নির্বাচন করে Unicode বাংলা Font (যেমন Nirmala UI) দিতে হবে; Avro Phonetic বা Unibijoy-এর মতো Unicode Layout ব্যবহার করতে হবে।"
+  },
+  {
+   "code": "D4-Q25",
+   "day": 4,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Avro Keyboard কোন প্রতিষ্ঠান তৈরি করেছে?",
+   "options": [
+    "OmicronLab",
+    "Microsoft",
+    "Google",
+    "Apple"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q26",
+   "day": 4,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "মোবাইলে বাংলা লেখার জন্য জনপ্রিয় একটি কী-বোর্ড অ্যাপ কোনটি?",
+   "options": [
+    "Ridmik Keyboard",
+    "Photoshop",
+    "Excel",
+    "VLC"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q27",
+   "day": 4,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "আন্তর্জাতিক মাতৃভাষা দিবস কোন দিন?",
+   "options": [
+    "২১ ফেব্রুয়ারি",
+    "২৬ মার্চ",
+    "১৬ ডিসেম্বর",
+    "১৪ এপ্রিল"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q28",
+   "day": 4,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Google Docs-এ কথা বলে লেখার (Voice typing) অপশন কোন মেনুতে?",
+   "options": [
+    "Tools → Voice typing",
+    "File → Print",
+    "Insert → Table",
+    "Format → Font"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q29",
+   "day": 4,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাংলা শব্দের প্রমিত বানান নিশ্চিত হতে কোনটি সবচেয়ে বেশি সাহায্য করে?",
+   "options": [
+    "বাংলা একাডেমির অভিধান",
+    "ক্যালকুলেটর",
+    "Paint",
+    "Task Manager"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D4-Q30",
+   "day": 4,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "অফিসে কেউ SutonnyMJ Font-এ লেখা একটি ফাইল পাঠালো, আপনার কম্পিউটারে লেখা ভেঙে দেখাচ্ছে। কী করবেন?",
+   "modelAnswer": "কম্পিউটারে SutonnyMJ Font আছে কি না দেখা বা ইনস্টল করা; অথবা কনভার্টার টুল দিয়ে লেখাটি Unicode-এ রূপান্তর করা; ভবিষ্যতে প্রেরককে Unicode-এ পাঠাতে অনুরোধ করা।"
+  },
+  {
+   "code": "D5-Q01",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word ফাইলের ডিফল্ট Extension কোনটি?",
+   "options": [
+    ".txt",
+    ".docx",
+    ".xlsx",
+    ".pptx"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q02",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "File Save করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + P",
+    "Ctrl + S",
+    "Ctrl + N",
+    "Ctrl + O"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q03",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "লেখা Bold করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + B",
+    "Ctrl + I",
+    "Ctrl + U",
+    "Ctrl + D"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q04",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "শেষ কাজটি বাতিল (Undo) করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + Y",
+    "Ctrl + X",
+    "Ctrl + Z",
+    "Ctrl + A"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D5-Q05",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "লেখাকে পৃষ্ঠার মাঝখানে আনতে কোন Alignment?",
+   "options": [
+    "Left",
+    "Center",
+    "Right",
+    "Justify"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q06",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ফাইল নতুন নামে বা অন্য জায়গায় সংরক্ষণ করতে কোনটি ব্যবহার করবেন?",
+   "options": [
+    "Save",
+    "Save As",
+    "Open",
+    "Print"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q07",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Font, Bold ও Alignment-এর অপশন কোন Tab-এ থাকে?",
+   "options": [
+    "Insert",
+    "Home",
+    "Layout",
+    "View"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q08",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Find & Replace-এর শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + F",
+    "Ctrl + H",
+    "Ctrl + R",
+    "Ctrl + G"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q09",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Line Spacing অপশন Home Tab-এর কোন গ্রুপে থাকে?",
+   "options": [
+    "Font",
+    "Paragraph",
+    "Styles",
+    "Clipboard"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q10",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "লেখার নিচে লাল ঢেউ খেলানো দাগ সাধারণত কী বোঝায়?",
+   "options": [
+    "লেখাটি Bold",
+    "সম্ভাব্য বানান ভুল",
+    "লিংক",
+    "ফাইল Save হয়নি"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q11",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word-এর Status Bar-এ কী দেখা যায়?",
+   "options": [
+    "পৃষ্ঠা ও শব্দ সংখ্যা",
+    "ফাইলের নাম",
+    "সব Font-এর তালিকা",
+    "Tab-এর নাম"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q12",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বানান ও ব্যাকরণ যাচাইয়ের শর্টকাট কোনটি?",
+   "options": [
+    "F2",
+    "F5",
+    "F7",
+    "F12"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D5-Q13",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "একটি আবেদনপত্রের প্রধান অংশগুলো লিখুন।",
+   "modelAnswer": "তারিখ, বরাবর (প্রাপকের পদবি, প্রতিষ্ঠান ও ঠিকানা), বিষয়, সম্ভাষণ, মূল অংশ, বিনীত নিবেদক/সমাপ্তি, নাম ও স্বাক্ষর।"
+  },
+  {
+   "code": "D5-Q14",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Save ও Save As-এর পার্থক্য লিখুন।",
+   "modelAnswer": "Save একই নামে ও জায়গায় পরিবর্তন সংরক্ষণ করে। Save As দিয়ে নতুন নাম, নতুন জায়গা বা অন্য ফরম্যাটে (যেমন PDF) সংরক্ষণ করা যায়।"
+  },
+  {
+   "code": "D5-Q15",
+   "day": 5,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Word-এর যেকোনো ৪টি শর্টকাট ও তাদের কাজ লিখুন।",
+   "modelAnswer": "Ctrl + C কপি, Ctrl + V পেস্ট, Ctrl + X কাট, Ctrl + Z আনডু, Ctrl + S সেভ, Ctrl + B বোল্ড, Ctrl + E সেন্টার (যেকোনো ৪টি)।"
+  },
+  {
+   "code": "D5-Q16",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Justify Alignment দিলে কী হয়?",
+   "options": [
+    "লেখা শুধু বামে থাকে",
+    "লেখার দুই পাশ সমান হয়",
+    "লেখা মাঝখানে যায়",
+    "লেখা শুধু ডানে থাকে"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q17",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "চাকরির আবেদনে CV পাঠাতে কোন ফরম্যাট সবচেয়ে ভালো?",
+   "options": [
+    ".pdf",
+    ".exe",
+    ".mp3",
+    ".zip"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q18",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "MS Word-এর একটি ফ্রি বিকল্প কোনটি?",
+   "options": [
+    "LibreOffice Writer",
+    "Photoshop",
+    "Chrome",
+    "VLC"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q19",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাংলা লেখার জন্য Word-এ কোন Font উপযুক্ত?",
+   "options": [
+    "Arial",
+    "Nirmala UI",
+    "Calibri",
+    "Times New Roman"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q20",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Bullets কী কাজে লাগে?",
+   "options": [
+    "লেখা মুছে ফেলতে",
+    "তালিকার প্রতিটি লাইনের আগে চিহ্ন দিতে",
+    "ছবি যোগ করতে",
+    "পৃষ্ঠা নম্বর দিতে"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D5-Q21",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Ctrl + E চাপলে কী হয়?",
+   "options": [
+    "লেখা মাঝখানে (Center) যায়",
+    "ফাইল Save হয়",
+    "ফাইল Export হয়",
+    "Email খোলে"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q22",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word-এর Ribbon লুকিয়ে গেলে কী করবেন?",
+   "options": [
+    "যেকোনো Tab-এ Double Click বা Ctrl + F1",
+    "কম্পিউটার Restart",
+    "Word Uninstall",
+    "F12 চাপা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q23",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Text Formatting ও Paragraph Formatting-এর পার্থক্য উদাহরণসহ লিখুন।",
+   "modelAnswer": "Text Formatting অক্ষর বা শব্দের চেহারা বদলায় (Font, Size, Bold, Color)। Paragraph Formatting পুরো অনুচ্ছেদের বিন্যাস বদলায় (Alignment, Line Spacing, Indent, Bullets)।"
+  },
+  {
+   "code": "D5-Q24",
+   "day": 5,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Find & Replace কখন কাজে লাগে? একটি উদাহরণ দিন।",
+   "modelAnswer": "পুরো ডকুমেন্টে একটি শব্দ বারবার বদলাতে; যেমন: আবেদনপত্রে \"ব্যবস্থাপক\" সব জায়গায় \"পরিচালক\" করতে Ctrl + H → Replace All।"
+  },
+  {
+   "code": "D5-Q25",
+   "day": 5,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word-এ ডকুমেন্টের মোট শব্দ সংখ্যা দেখার অপশন কোথায়?",
+   "options": [
+    "Review → Word Count",
+    "Insert → Table",
+    "Layout → Margins",
+    "View → Zoom"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q26",
+   "day": 5,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Print করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + P",
+    "Ctrl + Q",
+    "Ctrl + R",
+    "Ctrl + T"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q27",
+   "day": 5,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "অনলাইনে একসাথে কয়েকজন মিলে একটি ডকুমেন্ট এডিট করা যায় কোনটিতে?",
+   "options": [
+    "Google Docs",
+    "Notepad",
+    "Paint",
+    "Calculator"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q28",
+   "day": 5,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word-এ যেখানে আছেন সেখান থেকে নতুন পৃষ্ঠা শুরু করতে (Page Break) শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + Enter",
+    "Ctrl + B",
+    "Shift + Tab",
+    "Alt + F4"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q29",
+   "day": 5,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "x² লেখার মতো Superscript করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + Shift + =",
+    "Ctrl + =",
+    "Ctrl + U",
+    "Ctrl + E"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D5-Q30",
+   "day": 5,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "একটি চাকরির বিজ্ঞপ্তিতে Email-এ আবেদন করতে বলা হয়েছে। Word-এ আবেদনপত্র তৈরি থেকে পাঠানোর উপযোগী করা পর্যন্ত ধাপগুলো লিখুন।",
+   "modelAnswer": "Word-এ নতুন Document → সঠিক কাঠামোয় আবেদনপত্র লেখা → Formatting (বিষয় Bold, Justify, Spacing) → বানান যাচাই (F7) → .docx-এ Save → Save As দিয়ে PDF তৈরি → PDF Email-এ Attachment হিসেবে পাঠানো।"
+  },
+  {
+   "code": "D6-Q01",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word-এ Table যোগ করতে কোন Tab-এ যেতে হয়?",
+   "options": [
+    "Home",
+    "Insert",
+    "Review",
+    "View"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q02",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "পৃষ্ঠার Margin ও Orientation কোন Tab থেকে বদলানো হয়?",
+   "options": [
+    "Layout",
+    "Insert",
+    "Home",
+    "Mailings"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q03",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "প্রতিটি পৃষ্ঠার উপরে একই লেখা দেখাতে কোনটি ব্যবহার করবেন?",
+   "options": [
+    "Footer",
+    "Header",
+    "Footnote",
+    "Title"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q04",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Word ফাইলকে PDF বানাতে কোনটি করবেন?",
+   "options": [
+    "Print Preview",
+    "Save As বা Export থেকে PDF বেছে নেওয়া",
+    "Rename করে .pdf লেখা",
+    "Copy-Paste"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q05",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "URL কী?",
+   "options": [
+    "একটি Browser",
+    "ওয়েবসাইট বা পৃষ্ঠার ঠিকানা",
+    "একটি ভাইরাস",
+    "একটি Email"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q06",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি Web Browser?",
+   "options": [
+    "Google Chrome",
+    "Gmail",
+    "Windows",
+    "MS Word"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q07",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Google Drive কী?",
+   "options": [
+    "একটি Pen Drive",
+    "অনলাইনে ফাইল রাখার Cloud Storage",
+    "একটি Browser",
+    "একটি Antivirus"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q08",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Google-এ একটি বাক্যাংশ হুবহু খুঁজতে কী ব্যবহার করবেন?",
+   "options": [
+    "উদ্ধৃতি চিহ্ন \" \"",
+    "প্রশ্নবোধক চিহ্ন",
+    "বন্ধনী ( )",
+    "কমা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q09",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "CV-তে কোনটি রাখা উচিত নয়?",
+   "options": [
+    "শিক্ষাগত যোগ্যতা",
+    "দক্ষতা",
+    "যোগাযোগের তথ্য",
+    "ব্যাংক অ্যাকাউন্টের Password"
+   ],
+   "correct": 3
+  },
+  {
+   "code": "D6-Q10",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "একটি ওয়েবসাইটের সংযোগ নিরাপদ কি না বোঝার লক্ষণ কোনটি?",
+   "options": [
+    "অনেক বিজ্ঞাপন",
+    "https ও তালার চিহ্ন",
+    "রঙিন ডিজাইন",
+    "বড় লেখা"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q11",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Browser-এ একটি পৃষ্ঠা Bookmark করার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + D",
+    "Ctrl + B",
+    "Ctrl + K",
+    "Ctrl + M"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q12",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "CV-তে ছবি যোগ করলে লেখা সরে গেলে কী করবেন?",
+   "options": [
+    "ছবিতে Wrap Text → Square দেওয়া",
+    "ছবি Delete করা",
+    "লেখা Bold করা",
+    "ফাইল আবার Save করা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q13",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "একটি ভালো CV-র ৫টি অংশের নাম লিখুন।",
+   "modelAnswer": "নাম ও যোগাযোগের তথ্য, ক্যারিয়ার উদ্দেশ্য, শিক্ষাগত যোগ্যতা, দক্ষতা, প্রশিক্ষণ/অভিজ্ঞতা, রেফারেন্স (যেকোনো ৫টি)।"
+  },
+  {
+   "code": "D6-Q14",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Browser ও Search Engine-এর পার্থক্য লিখুন।",
+   "modelAnswer": "Browser হলো ওয়েবসাইট খোলার Software (যেমন Chrome)। Search Engine হলো ওয়েবে তথ্য খোঁজার ওয়েবসাইট (যেমন Google)।"
+  },
+  {
+   "code": "D6-Q15",
+   "day": 6,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Google Drive-এ ফাইল রাখার দুটি সুবিধা লিখুন।",
+   "modelAnswer": "যেকোনো ডিভাইস থেকে খোলা যায়; কম্পিউটার নষ্ট হলেও ফাইল হারায় না; সহজে লিংক দিয়ে Share করা যায় (যেকোনো ২টি)।"
+  },
+  {
+   "code": "D6-Q16",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "শুধু বাংলাদেশ সরকারের ওয়েবসাইট থেকে সার্চ ফল পেতে কী লিখবেন?",
+   "options": [
+    "site:gov.bd",
+    "gov:bd",
+    "only gov",
+    "#gov"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q17",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Browser-এ নতুন Tab খোলার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + T",
+    "Ctrl + W",
+    "Ctrl + D",
+    "Ctrl + H"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q18",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "একটি Google Account-এ কত GB ফ্রি জায়গা পাওয়া যায়?",
+   "options": [
+    "৫ GB",
+    "১৫ GB",
+    "১০০ GB",
+    "১ TB"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q19",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "লিংক পেলে যে কেউ ফাইল দেখতে পারবে, এজন্য Share-এ কোন অপশন?",
+   "options": [
+    "Restricted",
+    "Anyone with the link",
+    "Private",
+    "Hidden"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q20",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ল্যাবের কম্পিউটারে Google Account-এর কাজ শেষে কী করবেন?",
+   "options": [
+    "Sign out",
+    "শুধু Tab বন্ধ",
+    "Password Save করে রাখা",
+    "কিছুই না"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q21",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "A4 কী?",
+   "options": [
+    "একটি Font",
+    "পৃষ্ঠার একটি আকার",
+    "একটি রং",
+    "একটি ফাইল ফরম্যাট"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q22",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Landscape Orientation মানে কী?",
+   "options": [
+    "পৃষ্ঠা খাড়া",
+    "পৃষ্ঠা আড়াআড়ি",
+    "পৃষ্ঠা গোল",
+    "পৃষ্ঠা ছোট"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D6-Q23",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "site: ও উদ্ধৃতি চিহ্ন \" \" দিয়ে সার্চের একটি করে উদাহরণ লিখুন।",
+   "modelAnswer": "site: e-passport site:gov.bd (শুধু সরকারি সাইট থেকে)। \" \": \"ASSET project\" (হুবহু ওই শব্দগুচ্ছ খোঁজে)।"
+  },
+  {
+   "code": "D6-Q24",
+   "day": 6,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Cloud Storage কী? দুটি উদাহরণ দিন।",
+   "modelAnswer": "ফাইল নিজের কম্পিউটারের বদলে ইন্টারনেটের সার্ভারে রাখা, যা যেকোনো ডিভাইস থেকে খোলা যায়। উদাহরণ: Google Drive, OneDrive, Dropbox।"
+  },
+  {
+   "code": "D6-Q25",
+   "day": 6,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Chrome-এ আগে দেখা ওয়েবসাইটের তালিকা (History) দেখার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + H",
+    "Ctrl + J",
+    "Ctrl + D",
+    "Ctrl + P"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q26",
+   "day": 6,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Chrome-এ Incognito (ব্যক্তিগত) উইন্ডো খোলার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + Shift + N",
+    "Ctrl + N",
+    "Ctrl + I",
+    "Alt + N"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q27",
+   "day": 6,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Chrome-এ Download করা ফাইলের তালিকা দেখার শর্টকাট কোনটি?",
+   "options": [
+    "Ctrl + J",
+    "Ctrl + H",
+    "Ctrl + D",
+    "Ctrl + L"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q28",
+   "day": 6,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ভুয়া চাকরির বিজ্ঞাপন চেনার লক্ষণ কোনটি?",
+   "options": [
+    "আবেদনের আগে টাকা চাওয়া",
+    "প্রতিষ্ঠানের অফিসিয়াল ওয়েবসাইট থাকা",
+    "স্পষ্ট অফিসের ঠিকানা থাকা",
+    "নির্দিষ্ট যোগ্যতা উল্লেখ থাকা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q29",
+   "day": 6,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাংলাদেশে চাকরির বিজ্ঞপ্তির একটি জনপ্রিয় ওয়েবসাইট কোনটি?",
+   "options": [
+    "bdjobs.com",
+    "wikipedia.org",
+    "youtube.com",
+    "maps.google.com"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D6-Q30",
+   "day": 6,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Google-এ চাকরি খুঁজতে কীভাবে সার্চ করবেন এবং ফলাফলের সাইট বিশ্বাসযোগ্য কি না কীভাবে যাচাই করবেন?",
+   "modelAnswer": "নির্দিষ্ট শব্দ ব্যবহার (যেমন: computer operator job Dhaka)। যাচাই: প্রতিষ্ঠানের অফিসিয়াল ওয়েবসাইট আছে কি না, https আছে কি না, ঠিকানা ও যোগাযোগ স্পষ্ট কি না, আবেদনের আগে টাকা চাইছে কি না দেখা।"
+  },
+  {
+   "code": "D7-Q01",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "প্রতিটি Email Address-এ কোন চিহ্ন অবশ্যই থাকে?",
+   "options": [
+    "#",
+    "@",
+    "&",
+    "%"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D7-Q02",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "অন্য প্রাপকদের না জানিয়ে কাউকে Email-এর কপি পাঠাতে কোনটি?",
+   "options": [
+    "To",
+    "Cc",
+    "Bcc",
+    "Subject"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D7-Q03",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "পাওয়া একটি Email অন্য কাউকে পাঠানোকে কী বলে?",
+   "options": [
+    "Reply",
+    "Forward",
+    "Draft",
+    "Archive"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D7-Q04",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "নিচের কোনটি সবচেয়ে শক্তিশালী Password?",
+   "options": [
+    "123456",
+    "password",
+    "rahim1999",
+    "Nil#Akash_47!Pata"
+   ],
+   "correct": 3
+  },
+  {
+   "code": "D7-Q05",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "2-Step Verification-এর সুবিধা কী?",
+   "options": [
+    "ইন্টারনেট দ্রুত হয়",
+    "Password জানলেও অতিরিক্ত কোড ছাড়া কেউ লগইন করতে পারে না",
+    "Email বেশি জায়গা পায়",
+    "Password মনে রাখতে হয় না"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D7-Q06",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "\"আপনি লটারি জিতেছেন, পুরস্কার পেতে OTP পাঠান\" — এটি কী?",
+   "options": [
+    "সরকারি নোটিশ",
+    "ব্যাংকের অফার",
+    "Phishing/প্রতারণা",
+    "সাধারণ বিজ্ঞাপন"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D7-Q07",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "OTP বা PIN কাকে জানানো যাবে?",
+   "options": [
+    "ব্যাংক কর্মকর্তাকে",
+    "বন্ধুকে",
+    "কাস্টমার কেয়ারকে",
+    "কাউকেই না"
+   ],
+   "correct": 3
+  },
+  {
+   "code": "D7-Q08",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Email-এর সাথে ফাইল যুক্ত করাকে কী বলে?",
+   "options": [
+    "Signature",
+    "Attachment",
+    "Label",
+    "Spam"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D7-Q09",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাংলাদেশ সরকারের তথ্য ও সেবার কেন্দ্রীয় ওয়েব পোর্টাল কোনটি?",
+   "options": [
+    "জাতীয় তথ্য বাতায়ন",
+    "Facebook",
+    "YouTube",
+    "Wikipedia"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q10",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "অচেনা কারো কাছ থেকে সন্দেহজনক লিংক পেলে কী করবেন?",
+   "options": [
+    "সাথে সাথে ক্লিক করব",
+    "বন্ধুদের Share করব",
+    "ক্লিক না করে প্রেরক যাচাই করব বা মুছে ফেলব",
+    "Password দিয়ে লগইন করব"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D7-Q11",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Gmail-এ Signature কোথা থেকে তৈরি করবেন?",
+   "options": [
+    "Settings → See all settings → Signature",
+    "Compose বাটন",
+    "Inbox",
+    "Spam Folder"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q12",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Backup Code কেন রাখা দরকার?",
+   "options": [
+    "ফোন হারালেও Account-এ ঢুকতে",
+    "ইন্টারনেট দ্রুত করতে",
+    "Email সুন্দর করতে",
+    "Spam কমাতে"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q13",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Phishing বার্তা চেনার ৩টি লক্ষণ লিখুন।",
+   "modelAnswer": "তাড়াহুড়ো বা ভয় দেখানো; Password/OTP/PIN চাওয়া; অচেনা বা নকল প্রেরকের ঠিকানা; সন্দেহজনক লিংক; অবাস্তব পুরস্কারের প্রলোভন (যেকোনো ৩টি)।"
+  },
+  {
+   "code": "D7-Q14",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "একটি শক্তিশালী Password-এর বৈশিষ্ট্য লিখুন।",
+   "modelAnswer": "কমপক্ষে ১২ অক্ষর; বড় ও ছোট হাতের অক্ষর, সংখ্যা ও চিহ্নের মিশ্রণ; নাম বা জন্মতারিখ নয়; প্রতিটি Account-এ আলাদা।"
+  },
+  {
+   "code": "D7-Q15",
+   "day": 7,
+   "section": "ক",
+   "difficulty": "easy",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Cc ও Bcc-এর পার্থক্য লিখুন।",
+   "modelAnswer": "Cc-তে থাকা প্রাপকদের সবাই দেখতে পায়। Bcc-তে থাকা প্রাপকদের অন্য প্রাপকেরা দেখতে পায় না।"
+  },
+  {
+   "code": "D7-Q16",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "rahim.mirpur@gmail.com ঠিকানায় domain অংশ কোনটি?",
+   "options": [
+    "rahim.mirpur",
+    "@",
+    "gmail.com",
+    "শুধু .com"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D7-Q17",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "পেশাদার Email-এর জন্য কোন Subject সবচেয়ে ভালো?",
+   "options": [
+    "খালি রাখা",
+    "Hi",
+    "Application for Computer Operator Post – Rahim Uddin",
+    "PLEASE READ URGENT"
+   ],
+   "correct": 2
+  },
+  {
+   "code": "D7-Q18",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "ই-পাসপোর্টের অফিসিয়াল ওয়েবসাইট কোনটি?",
+   "options": [
+    "epassport.gov.bd",
+    "passport-bd.com",
+    "bdpassport.net",
+    "epassport.xyz"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q19",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Email-এর কোন অংশে দেওয়া ঠিকানা সব প্রাপক দেখতে পায়?",
+   "options": [
+    "Bcc",
+    "Cc",
+    "Draft",
+    "Spam"
+   ],
+   "correct": 1
+  },
+  {
+   "code": "D7-Q20",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Social Media-তে কোন তথ্য প্রকাশ্যে শেয়ার করা ঠিক নয়?",
+   "options": [
+    "NID নম্বর ও মোবাইল নম্বর",
+    "প্রিয় বইয়ের নাম",
+    "শখ",
+    "পছন্দের খেলা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q21",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Gmail-এ ভুল ঠিকানায় Email পাঠালে সাথে সাথে কী করা যায়?",
+   "options": [
+    "নিচে আসা \"Undo\" চেপে বাতিল (কয়েক সেকেন্ড সময় থাকে)",
+    "Inbox Delete করা",
+    "Reply করা",
+    "Archive করা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q22",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Gmail-এ সরাসরি Attachment হিসেবে সর্বোচ্চ কত বড় ফাইল পাঠানো যায়?",
+   "options": [
+    "২৫ MB",
+    "১ GB",
+    "৫ MB",
+    "১০০ MB"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q23",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "একটি পেশাদার Email-এর প্রধান অংশগুলো লিখুন।",
+   "modelAnswer": "To (প্রাপক), স্পষ্ট Subject, সম্ভাষণ, সংক্ষিপ্ত মূল কথা, প্রয়োজনে Attachment ও তার উল্লেখ, সমাপ্তি ও Signature (নাম, মোবাইল)।"
+  },
+  {
+   "code": "D7-Q24",
+   "day": 7,
+   "section": "খ",
+   "difficulty": "medium",
+   "type": "short",
+   "marks": 2,
+   "prompt": "Social Media-তে পাওয়া খবর সত্য কি না কীভাবে যাচাই করবেন?",
+   "modelAnswer": "নির্ভরযোগ্য সংবাদমাধ্যম বা অফিসিয়াল সূত্রে একই খবর আছে কি না দেখা; তারিখ ও উৎস দেখা; ছবি বা শিরোনাম অবিশ্বাস্য হলে সন্দেহ করা; যাচাই না করে শেয়ার না করা।"
+  },
+  {
+   "code": "D7-Q25",
+   "day": 7,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "বাংলাদেশে জাতীয় জরুরি সেবার নম্বর কোনটি?",
+   "options": [
+    "৯৯৯",
+    "১০০",
+    "৯১১",
+    "১১২"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q26",
+   "day": 7,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "অনলাইনে প্রতারণার শিকার হলে প্রথম করণীয় কোনটি?",
+   "options": [
+    "প্রমাণ (স্ক্রিনশট) রেখে Password বদলানো ও কর্তৃপক্ষকে জানানো",
+    "চুপ থাকা",
+    "প্রতারককে আরও টাকা পাঠানো",
+    "Account সবাইকে দিয়ে দেওয়া"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q27",
+   "day": 7,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Email-এর \"Spam\" Folder কী?",
+   "options": [
+    "অপ্রয়োজনীয় বা সন্দেহজনক Email যেখানে জমা হয়",
+    "পাঠানো Email",
+    "অসম্পূর্ণ Email (Draft)",
+    "যোগাযোগের তালিকা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q28",
+   "day": 7,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "পাবলিক Wi-Fi ব্যবহারের সময় কোন কাজ এড়িয়ে চলা উচিত?",
+   "options": [
+    "ব্যাংক বা মোবাইল ব্যাংকিং লেনদেন",
+    "খবর পড়া",
+    "আবহাওয়া দেখা",
+    "মানচিত্র দেখা"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q29",
+   "day": 7,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "mcq",
+   "marks": 1,
+   "prompt": "Password Manager-এর কাজ কী?",
+   "options": [
+    "নিরাপদে Password তৈরি ও সংরক্ষণ",
+    "ইন্টারনেট দ্রুত করা",
+    "ছবি এডিট করা",
+    "Email পাঠানো"
+   ],
+   "correct": 0
+  },
+  {
+   "code": "D7-Q30",
+   "day": 7,
+   "section": "গ",
+   "difficulty": "hard",
+   "type": "short",
+   "marks": 2,
+   "prompt": "এক বন্ধু Facebook-এ \"ফ্রি ইন্টারনেট পেতে এই লিংকে আপনার Facebook Password দিয়ে লগইন করুন\" পোস্ট দেখেছে। তাকে কী পরামর্শ দেবেন?",
+   "modelAnswer": "এটি Phishing; লিংকে ক্লিক বা Password দেওয়া যাবে না; পোস্টটি Report করা; ইতিমধ্যে Password দিয়ে থাকলে সাথে সাথে Password বদলে 2-Step Verification চালু করা।"
+  }
+ ]
+}

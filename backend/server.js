@@ -6,9 +6,14 @@ import cors from 'cors';
 import pg from 'pg';
 import rateLimit from 'express-rate-limit';
 import { registerFreeCourseRoutes, FC_SCHEMA_SQL } from './freeCourse.js';
+import { registerLmsRoutes, LMS_SCHEMA_SQL, seedLmsContent } from './lms.js';
+import { createStaffAuth, STAFF_SCHEMA_SQL } from './staff.js';
+import { registerBatchRoutes, BATCH_SCHEMA_SQL, seedBatches } from './batches.js';
 import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
+// DATE columns (batch start/end, certificate dates) as plain 'YYYY-MM-DD' strings, so no timezone can shift them
+pg.types.setTypeParser(1082, (value) => value);
 const app = express();
 const port = process.env.PORT || 3000;
 
@@ -77,10 +82,10 @@ const submitLimiter = rateLimit({
   message: { error: 'Too many submissions. Please try again later or call 01835350647.' },
 });
 
-// Admin routes: slow down key guessing
+// Admin routes (staff are signed in with a session, so this only guards against runaway scripts)
 const adminLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: 300,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
@@ -105,12 +110,11 @@ function checkAdminKey(req) {
   return crypto.timingSafeEqual(expected, actual);
 }
 
-function requireAdmin(req, res, next) {
-  if (!checkAdminKey(req)) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
-  next();
-}
+// Staff portal accounts (username + password). The ADMIN_KEY above is only used to create
+// the first admin account and for emergency password resets (see staff.js).
+const staffAuth = createStaffAuth({ pool, checkAdminKey });
+const requireAdmin = staffAuth.requireStaff(['admin']);
+const requireTrainer = staffAuth.requireStaff(['admin', 'trainer']);
 
 // Get recent contacts (admin-only)
 app.get('/api/contacts', adminLimiter, requireAdmin, async (req, res) => {
@@ -216,6 +220,15 @@ app.post('/api/contacts', submitLimiter, async (req, res) => {
 // Free Computer Course campaign (registration, shurjoPay, certificates)
 registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter, escapeCsv });
 
+// Student LMS (login, daily quizzes, results) and its staff tools
+registerLmsRoutes(app, { pool, requireStaff: requireTrainer });
+
+// Staff portal: login, accounts, dashboard
+staffAuth.registerRoutes(app);
+
+// Batches (start/end date, seats, current batch) — admins only
+registerBatchRoutes(app, { pool, requireAdmin });
+
 // Unknown API routes
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' });
@@ -237,12 +250,18 @@ app.use((err, req, res, next) => {
 (async () => {
   try {
     if ((process.env.ADMIN_KEY || '').length < MIN_ADMIN_KEY_LENGTH) {
-      console.warn(`ADMIN_KEY is missing or shorter than ${MIN_ADMIN_KEY_LENGTH} characters: admin endpoints are disabled.`);
+      console.warn(`ADMIN_KEY is missing or shorter than ${MIN_ADMIN_KEY_LENGTH} characters: first-admin setup and password recovery are disabled.`);
     }
 
     await waitForDatabase();
     // Create campaign tables on existing databases too (init.sql only runs on a fresh volume)
     await pool.query(FC_SCHEMA_SQL);
+    await pool.query(LMS_SCHEMA_SQL);
+    await pool.query(STAFF_SCHEMA_SQL);
+    await pool.query(BATCH_SCHEMA_SQL);
+    await seedBatches(pool);
+    const courses = await seedLmsContent(pool);
+    console.log('LMS courses loaded:', courses.map((c) => `${c.slug} (${c.questions} questions)`).join(', '));
     if (!isShurjoPayConfigured()) {
       console.warn('SP_USERNAME / SP_PASSWORD (or SHURJOPAY_USERNAME / SHURJOPAY_PASSWORD) not set: online payment for the free course is disabled.');
     } else {

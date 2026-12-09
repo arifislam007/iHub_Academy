@@ -5,3 +5,6 @@
 
 node_modules
 dist
+
+# Trainer uploads when running the API outside Docker
+backend/uploads
