@@ -29,7 +29,8 @@ function ProgressLine({ pct, label }: { pct: number; label: string }) {
   );
 }
 
-export function MaterialUploads({ moduleId, day, slides, slidesSource, resources, onChanged }: {
+export function MaterialUploads({ moduleId, day, slides, slidesSource, resources, onChanged, builtin = true }: {
+  builtin?: boolean;
   moduleId: number;
   day: number;
   slides: number;
@@ -39,13 +40,13 @@ export function MaterialUploads({ moduleId, day, slides, slidesSource, resources
 }) {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] xl:items-start">
-      <SlidesCard moduleId={moduleId} day={day} slides={slides} source={slidesSource} onChanged={onChanged} />
+      <SlidesCard moduleId={moduleId} day={day} slides={slides} source={slidesSource} onChanged={onChanged} builtin={builtin} />
       <ResourcesCard moduleId={moduleId} resources={resources} onChanged={onChanged} />
     </div>
   );
 }
 
-function SlidesCard({ moduleId, day, slides, source, onChanged }: { moduleId: number; day: number; slides: number; source: SlidesSource; onChanged: () => void }) {
+function SlidesCard({ moduleId, day, slides, source, onChanged, builtin }: { moduleId: number; day: number; slides: number; source: SlidesSource; onChanged: () => void; builtin: boolean }) {
   const [file, setFile] = useState<File | null>(null);
   const [pct, setPct] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,12 +79,12 @@ function SlidesCard({ moduleId, day, slides, source, onChanged }: { moduleId: nu
   };
 
   const restore = async () => {
-    if (!window.confirm(`Go back to the original Day ${day} slides? The uploaded slides will be deleted.`)) return;
+    if (!window.confirm(builtin ? `Go back to the original Day ${day} slides? The uploaded slides will be deleted.` : `Remove the Day ${day} slides?`)) return;
     setBusy(true);
     setMsg(null);
     try {
       const r = await staffApi<{ slides: number }>(`/api/lms/admin/materials/${moduleId}/slides`, { method: 'DELETE' });
-      setMsg({ ok: true, text: `Original slides restored (${r.slides} slides).` });
+      setMsg({ ok: true, text: builtin ? `Original slides restored (${r.slides} slides).` : 'Slides removed.' });
       onChanged();
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : 'Failed' });
@@ -96,12 +97,12 @@ function SlidesCard({ moduleId, day, slides, source, onChanged }: { moduleId: nu
     <section className="rounded-[1.75rem] border border-ink/10 bg-white p-6">
       <h3 className="flex items-center gap-2 text-lg font-bold"><Presentation className="h-5 w-5 text-shonar" aria-hidden="true" /> Slides</h3>
       <div className="mt-4 rounded-2xl bg-mint/60 p-4 text-sm">
-        <p className="font-semibold">{slides} slides · {source.type === 'uploaded' ? 'uploaded version' : 'original course slides'}</p>
+        <p className="font-semibold">{source.type === 'uploaded' ? `${slides} slides · uploaded version` : builtin ? `${slides} slides · original course slides` : 'No slides yet'}</p>
         {source.type === 'uploaded' && <p className="mt-0.5 text-ink/70">Uploaded by {source.by || 'staff'} · {fmtDateTime(source.at)}</p>}
       </div>
 
       <form onSubmit={upload} className="mt-5 space-y-3">
-        <label className="block text-sm font-semibold" htmlFor={`slides-pdf-${moduleId}`}>Replace with a new presentation (PDF)</label>
+        <label className="block text-sm font-semibold" htmlFor={`slides-pdf-${moduleId}`}>{slides ? 'Replace with a new presentation (PDF)' : 'Upload the presentation (PDF)'}</label>
         <input
           ref={input}
           id={`slides-pdf-${moduleId}`}
@@ -118,11 +119,11 @@ function SlidesCard({ moduleId, day, slides, source, onChanged }: { moduleId: nu
         <div className="flex flex-wrap gap-2">
           <button type="submit" className="brand-button-green px-5 py-2.5 text-sm" disabled={busy || !file}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-            Upload & replace slides
+            {slides ? 'Upload & replace slides' : 'Upload slides'}
           </button>
           {source.type === 'uploaded' && (
             <button type="button" className="brand-button-secondary px-5 py-2.5 text-sm" onClick={restore} disabled={busy}>
-              <RotateCcw className="h-4 w-4" aria-hidden="true" /> Restore original slides
+              {builtin ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />} {builtin ? 'Restore original slides' : 'Remove slides'}
             </button>
           )}
         </div>

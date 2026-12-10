@@ -104,7 +104,7 @@ export function Registrations() {
       if (!holderName?.trim()) return;
       const completedOn = window.prompt(
         `Course completion date for ${holderName.trim()} (YYYY-MM-DD).\nThe course start (batch ${r.batch}) is printed as the "from" date.`,
-        new Date().toISOString().slice(0, 10)
+        new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10) // Bangladesh date
       );
       if (!completedOn) return;
       const res = await call(`/registrations/${r.id}/certificate`, {

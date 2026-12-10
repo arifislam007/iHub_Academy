@@ -308,7 +308,7 @@ export function createStaffAuth({ pool, checkAdminKey }) {
           [batch]
         ),
         pool.query(
-          `SELECT (SELECT COUNT(*) FROM lms_enrollments WHERE batch = $1)::int AS enrolled,
+          `SELECT (SELECT COUNT(*) FROM lms_enrollments WHERE batch = $1 AND status <> 'withdrawn')::int AS enrolled,
                   (SELECT COUNT(DISTINCT st.id) FROM lms_students st JOIN lms_enrollments e ON e.student_id = st.id
                      JOIN lms_sessions s ON s.student_id = st.id
                     WHERE e.batch = $1 AND s.last_seen_at > NOW() - INTERVAL '24 hours')::int AS active24h,

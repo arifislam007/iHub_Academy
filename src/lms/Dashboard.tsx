@@ -4,7 +4,7 @@ import {
   Sparkles, Target, Trophy, XCircle,
 } from 'lucide-react';
 import {
-  api, ApiError, attemptCache, bn, bnDateTime, go,
+  api, ApiError, attemptCache, bn, bnDateTime, dayDone, go,
   type Attempt, type Enrollment, type Me, type ModuleOverview,
 } from './api';
 import { Chip, DayIcon, greeting, pct, ProgressBar, ProgressRing } from './ui';
@@ -14,7 +14,8 @@ export function Dashboard({ me, onChanged }: { me: Me; onChanged: () => void }) 
     return (
       <div className="surface-card mx-auto max-w-xl p-8 text-center">
         <p className="text-lg font-semibold">আপনার কোনো সক্রিয় কোর্স নেই।</p>
-        <p className="mt-2 text-ink/70">সেন্টারে যোগাযোগ করুন।</p>
+        <p className="mt-2 text-ink/70">নতুন কোর্সে ভর্তি হতে “আরও কোর্স” দেখুন, অথবা সেন্টারে যোগাযোগ করুন।</p>
+        <a href="#/shop" className="brand-button-primary mt-5">আরও কোর্স</a>
       </div>
     );
   }
@@ -39,7 +40,7 @@ function nextUp(modules: ModuleOverview[]) {
 
 function CourseSection({ name, enrollment: e, onChanged }: { name: string; enrollment: Enrollment; onChanged: () => void }) {
   const [confirm, setConfirm] = useState<ModuleOverview | null>(null);
-  const done = e.modules.filter((m) => m.quiz.state === 'submitted').length;
+  const done = e.modules.filter(dayDone).length;
   const next = nextUp(e.modules);
   const quizPct = pct(e.marks.dailyScore, e.marks.dailyMax);
 
@@ -92,7 +93,7 @@ function CourseSection({ name, enrollment: e, onChanged }: { name: string; enrol
           <p className="mt-2 text-xs text-ink/60">গড় {bn(quizPct)}% · {bn(e.marks.dailyOutOf)}-এ {bn(e.marks.dailyScaled)}</p>
         </StatCard>
         <StatCard icon={<Trophy className="h-5 w-5" />} label="ফাইনাল পরীক্ষা" value={e.marks.finalScore === null ? '—' : `${bn(e.marks.finalScore)}/${bn(e.marks.finalMax)}`}>
-          <p className="mt-2 text-xs text-ink/60">{e.marks.finalScaled === null ? 'দিন ৭-এ হবে' : `${bn(e.marks.finalOutOf)}-এ ${bn(e.marks.finalScaled)}`}</p>
+          <p className="mt-2 text-xs text-ink/60">{e.marks.finalScaled === null ? (() => { const f = e.modules.find((m) => m.quiz.kind === 'final'); return f ? `দিন ${bn(f.day)}-এ হবে` : 'এই কোর্সে ফাইনাল নেই'; })() : `${bn(e.marks.finalOutOf)}-এ ${bn(e.marks.finalScaled)}`}</p>
         </StatCard>
         <StatCard icon={<Award className="h-5 w-5" />} label="সার্টিফিকেট" value={e.certificate ? 'প্রস্তুত' : e.approvedAt ? 'অনুমোদিত' : 'চলমান'}>
           <p className="mt-2 text-xs text-ink/60">{e.certificate ? e.certificate.certificateNo : 'কোর্স শেষে ট্রেইনারের অনুমোদন'}</p>
@@ -214,7 +215,7 @@ function CertificateBanner({ enrollment: e }: { enrollment: Enrollment }) {
     return (
       <div className="rounded-[2rem] border border-shonar/30 bg-mint p-5 sm:p-6">
         <p className="font-bold text-shonar">কোর্স সম্পন্ন হয়েছে — ট্রেইনার অনুমোদন দিয়েছেন।</p>
-        <p className="mt-1 text-sm text-ink/70">সার্টিফিকেট পেতে সেন্টারে সার্টিফিকেট ফি (১০০ টাকা) পরিশোধ করুন।</p>
+        <p className="mt-1 text-sm text-ink/70">{e.regNo ? 'সার্টিফিকেট পেতে সেন্টারে সার্টিফিকেট ফি (১০০ টাকা) পরিশোধ করুন।' : 'সার্টিফিকেট শিগগিরই এখানে দেখা যাবে।'}</p>
       </div>
     );
   }
@@ -261,6 +262,9 @@ function DayCard({ module: m, onStart }: { module: ModuleOverview; onStart: () =
         </a>
       );
       break;
+    case 'none':
+      status = <Chip icon={<BookOpen className="h-3.5 w-3.5" />} tone="done">ক্লাস খোলা আছে</Chip>;
+      break;
     case 'submitted':
       status = <Chip icon={<CheckCircle2 className="h-3.5 w-3.5" />} tone="done">সম্পন্ন</Chip>;
       action = (
@@ -304,7 +308,7 @@ function DayCard({ module: m, onStart }: { module: ModuleOverview; onStart: () =
         )}
         <div className="flex flex-wrap items-center gap-2">
           {status}
-          <span className="text-xs text-ink/50">{bn(q.questions)} প্রশ্ন · {bn(q.minutes)} মিনিট</span>
+          {q.kind !== 'none' && <span className="text-xs text-ink/50">{bn(q.questions)} প্রশ্ন · {bn(q.minutes)} মিনিট</span>}
         </div>
         {m.unlocked && (
           <a className="group flex w-full items-center justify-between rounded-2xl border-2 border-shonar/20 px-4 py-2.5 font-semibold text-shonar hover:border-shonar hover:bg-mint" href={`#/day/${m.id}`}>

@@ -17,9 +17,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { FC_CONFIG, normalizePhone, regNo, issueCertificate, CertificateError, todayInDhaka } from './freeCourse.js';
+import { FC_CONFIG, normalizePhone, regNo, issueCertificate, issueEnrollmentCertificate, CertificateError, todayInDhaka } from './freeCourse.js';
 import { sha256, hashSecret, checkSecret, readCookie, makeCookie, HttpError } from './authUtil.js';
-import { currentBatch } from './batches.js';
+import { courseCurrentBatch, courseBatch } from './batches.js';
 
 export const LMS_RULES = {
   courseFiles: ['basic-computer-7d.json'],
@@ -188,6 +188,21 @@ CREATE TABLE IF NOT EXISTS lms_progress (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (enrollment_id, module_id, item_key)
 );
+
+-- Courses made in the staff portal (source 'custom') next to the ones loaded from backend/content ('builtin').
+-- Draft courses are hidden from students. quiz_kind 'none' = a day without a quiz.
+ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS description VARCHAR(500);
+ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS status VARCHAR(10) NOT NULL DEFAULT 'published';
+ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS source VARCHAR(10) NOT NULL DEFAULT 'custom';
+ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS created_by VARCHAR(100);
+ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ALTER TABLE lms_modules ADD COLUMN IF NOT EXISTS content_updated_by VARCHAR(100);
+ALTER TABLE lms_modules ADD COLUMN IF NOT EXISTS content_updated_at TIMESTAMPTZ;
+
+-- Withdrawn from a course by an admin (status 'withdrawn'): no access, left out of class lists, marks kept
+ALTER TABLE lms_enrollments ADD COLUMN IF NOT EXISTS withdrawn_at TIMESTAMPTZ;
+ALTER TABLE lms_enrollments ADD COLUMN IF NOT EXISTS withdrawn_by VARCHAR(100);
+ALTER TABLE lms_enrollments ADD COLUMN IF NOT EXISTS withdraw_reason VARCHAR(300);
 `;
 
 // ---------- helpers ----------
@@ -399,8 +414,8 @@ export async function seedLmsContent(pool) {
     try {
       await client.query('BEGIN');
       const { rows } = await client.query(
-        `INSERT INTO lms_courses (slug, title, title_bn) VALUES ($1, $2, $3)
-         ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, title_bn = EXCLUDED.title_bn
+        `INSERT INTO lms_courses (slug, title, title_bn, source, status) VALUES ($1, $2, $3, 'builtin', 'published')
+         ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, title_bn = EXCLUDED.title_bn, source = 'builtin'
          RETURNING id`,
         [data.slug, data.title, data.titleBn]
       );
@@ -502,6 +517,7 @@ async function gradeAttempt(pool, attemptId, { auto = false } = {}) {
 
 function quizState(module, schedule, attempt, now = new Date()) {
   if (!schedule?.unlocked) return 'locked';
+  if (module.quiz_kind === 'none') return 'none';
   if (attempt?.submitted_at) return 'submitted';
   if (attempt) return 'in_progress';
   const opens = schedule.quiz_opens_at ? new Date(schedule.quiz_opens_at) : null;
@@ -580,7 +596,7 @@ async function enrollmentOverview(pool, enrollment) {
     pool.query('SELECT * FROM lms_attempts WHERE enrollment_id = $1', [enrollment.id]),
     enrollment.registration_id
       ? pool.query('SELECT certificate_no, revoked FROM fc_certificates WHERE registration_id = $1', [enrollment.registration_id])
-      : { rows: [] },
+      : pool.query('SELECT certificate_no, revoked FROM fc_certificates WHERE enrollment_id = $1', [enrollment.id]),
   ]);
   const [progress, videos] = await Promise.all([
     pool.query('SELECT module_id, item_key FROM lms_progress WHERE enrollment_id = $1', [enrollment.id]),
@@ -600,7 +616,7 @@ async function enrollmentOverview(pool, enrollment) {
     if (m.quiz_kind === 'final') {
       finalMax = m.quiz_questions;
       if (a?.submitted_at) finalScore = a.score;
-    } else {
+    } else if (m.quiz_kind === 'daily') {
       dailyMax += m.quiz_questions;
       if (a?.submitted_at) dailyScore += a.score;
     }
@@ -723,12 +739,13 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   async function loadEnrollment(studentId, enrollmentId) {
     const { rows } = await pool.query(
       `SELECT e.*, c.slug, c.title, c.title_bn FROM lms_enrollments e JOIN lms_courses c ON c.id = e.course_id
-        WHERE e.id = $1 AND e.student_id = $2`,
+        WHERE e.id = $1 AND e.student_id = $2 AND c.status <> 'draft'`,
       [enrollmentId, studentId]
     );
     const e = rows[0];
     if (!e) throw new HttpError(404, 'কোর্সটি পাওয়া যায়নি।');
     if (e.status === 'suspended') throw new HttpError(403, 'আপনার এই কোর্সের অ্যাক্সেস বন্ধ আছে। সেন্টারে যোগাযোগ করুন।');
+    if (e.status === 'withdrawn') throw new HttpError(403, 'আপনি এই কোর্স থেকে প্রত্যাহার হয়েছেন। সেন্টারে যোগাযোগ করুন।');
     return e;
   }
 
@@ -739,6 +756,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       [attemptId, studentId]
     );
     if (!rows[0]) throw new HttpError(404, 'পরীক্ষাটি পাওয়া যায়নি।');
+    if (rows[0].status === 'withdrawn') throw new HttpError(403, 'আপনি এই কোর্স থেকে প্রত্যাহার হয়েছেন। সেন্টারে যোগাযোগ করুন।');
     return rows[0];
   }
 
@@ -796,7 +814,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       throw invalid;
     }
     const active = await pool.query(
-      `SELECT 1 FROM lms_enrollments WHERE student_id = $1 AND status <> 'suspended' LIMIT 1`,
+      `SELECT 1 FROM lms_enrollments WHERE student_id = $1 AND status NOT IN ('suspended', 'withdrawn') LIMIT 1`,
       [student.id]
     );
     if (!active.rows[0]) throw new HttpError(403, 'আপনার কোনো সক্রিয় কোর্স নেই। সেন্টারে যোগাযোগ করুন।');
@@ -827,7 +845,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   app.get('/api/lms/me', requireStudent, wrap(async (req, res) => {
     const { rows } = await pool.query(
       `SELECT e.*, c.slug, c.title, c.title_bn FROM lms_enrollments e JOIN lms_courses c ON c.id = e.course_id
-        WHERE e.student_id = $1 AND e.status <> 'suspended' ORDER BY e.created_at DESC`,
+        WHERE e.student_id = $1 AND e.status NOT IN ('suspended', 'withdrawn') AND c.status <> 'draft' ORDER BY e.created_at DESC`,
       [req.student.id]
     );
     const enrollments = [];
@@ -971,6 +989,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     const schedule = await scheduleFor(e.batch, moduleId);
     const state = quizState(module, schedule, null);
     if (state === 'locked') throw new HttpError(403, 'এই দিনটি এখনো খোলা হয়নি।');
+    if (state === 'none') throw new HttpError(404, 'এই দিনে কোনো কুইজ নেই।');
     if (state === 'not_open') throw new HttpError(403, 'পরীক্ষা এখনো শুরু হয়নি।');
     if (state === 'missed') throw new HttpError(403, 'পরীক্ষার সময় শেষ হয়ে গেছে।');
 
@@ -1049,9 +1068,18 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
 
   const isBatch = (b) => typeof b === 'string' && /^[\w-]{1,20}$/.test(b);
 
+  /** Batch to show when none is picked: the course's current batch, else its newest one. */
+  async function defaultBatch(course) {
+    const cur = await courseCurrentBatch(pool, course.id);
+    if (cur) return cur.code;
+    const { rows } = await pool.query('SELECT code FROM fc_batches WHERE course_id = $1 ORDER BY start_date DESC NULLS LAST, id DESC LIMIT 1', [course.id]);
+    return rows[0]?.code ?? '';
+  }
+
   app.get(`${admin}/overview`, ...staff, wrap(async (req, res) => {
     const course = await courseBySlug(req.query.course);
-    const batch = isBatch(req.query.batch) ? req.query.batch : (await currentBatch(pool)).code;
+    const builtin = course.source === 'builtin';
+    const batch = isBatch(req.query.batch) ? req.query.batch : await defaultBatch(course);
     const enrolled = await pool.query('SELECT id FROM lms_enrollments WHERE course_id = $1 AND batch = $2', [course.id, batch]);
     await finalizeExpired(pool, enrolled.rows.map((r) => r.id));
 
@@ -1063,9 +1091,9 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
           WHERE m.course_id = $1 ORDER BY m.day_no`,
         [course.id, batch]
       ),
-      pool.query(
+      builtin ? pool.query(
         `SELECT r.id AS registration_id, r.name, r.phone, r.admission_paid, r.certificate_paid, r.wants_certificate,
-                e.id AS enrollment_id, e.status, e.approved_at, e.approved_by,
+                e.id AS enrollment_id, e.status, e.approved_at, e.approved_by, e.withdrawn_at, e.withdrawn_by, e.withdraw_reason,
                 st.id AS student_id, (st.pin_hash IS NOT NULL) AS has_pin, st.locked_until,
                 (SELECT MAX(last_seen_at) FROM lms_sessions ss WHERE ss.student_id = st.id) AS last_seen_at,
                 c.certificate_no, c.revoked AS certificate_revoked
@@ -1076,6 +1104,18 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
           WHERE r.batch = $1 AND (r.admission_paid OR e.id IS NOT NULL)
           ORDER BY r.id`,
         [batch, course.id]
+      ) : pool.query(
+        // Staff-made courses: students are added straight to the course (no website registration)
+        `SELECT e.registration_id, st.name, st.phone, TRUE AS admission_paid, TRUE AS certificate_paid, TRUE AS wants_certificate,
+                e.id AS enrollment_id, e.status, e.approved_at, e.approved_by, e.withdrawn_at, e.withdrawn_by, e.withdraw_reason,
+                st.id AS student_id, (st.pin_hash IS NOT NULL) AS has_pin, st.locked_until,
+                (SELECT MAX(last_seen_at) FROM lms_sessions ss WHERE ss.student_id = st.id) AS last_seen_at,
+                fc.certificate_no, fc.revoked AS certificate_revoked
+           FROM lms_enrollments e JOIN lms_students st ON st.id = e.student_id
+           LEFT JOIN fc_certificates fc ON fc.enrollment_id = e.id
+          WHERE e.course_id = $1 AND e.batch = $2
+          ORDER BY st.name`,
+        [course.id, batch]
       ),
       pool.query(
         `SELECT a.id, a.enrollment_id, a.module_id, a.score, a.max_score, a.submitted_at, a.deadline_at,
@@ -1084,7 +1124,8 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
           WHERE e.course_id = $1 AND e.batch = $2`,
         [course.id, batch]
       ),
-      pool.query('SELECT code AS batch FROM fc_batches UNION SELECT DISTINCT batch FROM fc_registrations ORDER BY batch DESC'),
+      // Only this course's batches (a batch belongs to one course)
+      pool.query('SELECT code AS batch FROM fc_batches WHERE course_id = $1 ORDER BY start_date DESC NULLS LAST, id DESC', [course.id]),
     ]);
     const [prog, overviewVideos] = await Promise.all([
       pool.query(
@@ -1110,9 +1151,9 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     const finalModule = modules.rows.find((m) => m.quiz_kind === 'final');
 
     res.json({
-      course: { slug: course.slug, title: course.title },
+      course: { id: course.id, slug: course.slug, title: course.title, titleBn: course.title_bn, builtin, status: course.status },
       batch,
-      batches: batches.rows.map((r) => r.batch),
+      batches: [...new Set([...(batch ? [batch] : []), ...batches.rows.map((r) => r.batch)])],
       rules: LMS_RULES.marks,
       modules: modules.rows.map(({ content, ...m }) => ({ ...m, progress_total: progressTotal(content, m.slide_count, overviewVideos.get(m.id)) })),
       students: students.rows.map((s) => {
@@ -1122,7 +1163,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
         const fin = finalModule && att[finalModule.id];
         return {
           ...s,
-          reg_no: regNo(s.registration_id),
+          reg_no: s.registration_id ? regNo(s.registration_id) : null,
           attempts: att,
           progress: progressByEnrollment[s.enrollment_id] || {},
           marks: {
@@ -1144,7 +1185,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
 
   async function staffModule(moduleId) {
     const { rows } = await pool.query(
-      `SELECT m.*, c.slug FROM lms_modules m JOIN lms_courses c ON c.id = m.course_id WHERE m.id = $1`,
+      `SELECT m.*, c.slug, c.source FROM lms_modules m JOIN lms_courses c ON c.id = m.course_id WHERE m.id = $1`,
       [moduleId]
     );
     if (!rows[0]) throw new HttpError(404, 'Day not found');
@@ -1154,12 +1195,14 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   app.get(`${admin}/materials`, ...staff, wrap(async (req, res) => {
     const course = await courseBySlug(req.query.course);
     const { rows } = await pool.query(
-      `SELECT id, day_no, title_bn, title_en, quiz_kind, slide_count, content FROM lms_modules WHERE course_id = $1 ORDER BY day_no`,
+      `SELECT id, day_no, title_bn, title_en, quiz_kind, quiz_questions, quiz_minutes, slide_count, content,
+              (SELECT COUNT(*)::int FROM lms_questions q WHERE q.course_id = m.course_id AND q.day_no = m.day_no AND q.active AND q.qtype = 'mcq') AS question_count
+         FROM lms_modules m WHERE course_id = $1 ORDER BY day_no`,
       [course.id]
     );
     const vids = await studentVideoIds(pool, rows.map((m) => m.id));
     res.json({
-      course: { slug: course.slug, title: course.title, titleBn: course.title_bn },
+      course: { id: course.id, slug: course.slug, title: course.title, titleBn: course.title_bn, builtin: course.source === 'builtin', status: course.status },
       modules: rows.map(({ content, ...m }) => ({
         ...m,
         labs: content?.guide?.labs?.length ?? 0,
@@ -1172,11 +1215,15 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
 
   app.get(`${admin}/materials/:moduleId`, ...staff, wrap(async (req, res) => {
     const m = await staffModule(Number(req.params.moduleId));
-    const [files, videos] = await Promise.all([
+    const [files, videos, questions] = await Promise.all([
       pool.query('SELECT * FROM lms_resources WHERE module_id = $1 ORDER BY created_at', [m.id]),
       pool.query('SELECT * FROM lms_videos WHERE module_id = $1 ORDER BY position, id', [m.id]),
+      pool.query(`SELECT COUNT(*)::int AS n FROM lms_questions WHERE course_id = $1 AND day_no = $2 AND active AND qtype = 'mcq'`, [m.course_id, m.day_no]),
     ]);
     res.json({
+      builtin: m.source === 'builtin',
+      questionCount: questions.rows[0].n,
+      contentUpdated: m.content_updated_at ? { by: m.content_updated_by, at: m.content_updated_at } : null,
       resources: files.rows.map(publicResource),
       videos: videos.rows.map((v) => publicVideo(v, true)),
       slidesSource: m.slides_dir ? { type: 'uploaded', by: m.slides_uploaded_by, at: m.slides_uploaded_at } : { type: 'original' },
@@ -1413,12 +1460,12 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   // Who has done what in this day: ticks per student, plus their quiz result
   app.get(`${admin}/materials/:moduleId/progress`, ...staff, wrap(async (req, res) => {
     const m = await staffModule(Number(req.params.moduleId));
-    const batch = isBatch(req.query.batch) ? req.query.batch : (await currentBatch(pool)).code;
+    const batch = isBatch(req.query.batch) ? req.query.batch : await defaultBatch({ id: m.course_id, source: m.source });
     const [students, ticks, attempts] = await Promise.all([
       pool.query(
         `SELECT e.id AS enrollment_id, e.registration_id, e.status, st.name, st.phone
            FROM lms_enrollments e JOIN lms_students st ON st.id = e.student_id
-          WHERE e.course_id = $1 AND e.batch = $2 ORDER BY st.name`,
+          WHERE e.course_id = $1 AND e.batch = $2 AND e.status <> 'withdrawn' ORDER BY st.name`,
         [m.course_id, batch]
       ),
       pool.query(
@@ -1536,8 +1583,9 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     const opens = parse(quizOpensAt);
     const closes = parse(quizClosesAt);
     if (opens && closes && closes <= opens) throw new HttpError(400, 'Quiz must close after it opens');
-    const mod = await pool.query('SELECT id FROM lms_modules WHERE id = $1', [moduleId]);
+    const mod = await pool.query('SELECT id, course_id FROM lms_modules WHERE id = $1', [moduleId]);
     if (!mod.rows[0]) throw new HttpError(404, 'Day not found');
+    if (!(await courseBatch(pool, mod.rows[0].course_id, batch))) throw new HttpError(400, `Batch ${batch} does not belong to this course.`);
     const { rows } = await pool.query(
       `INSERT INTO lms_schedule (batch, module_id, unlocked, quiz_opens_at, quiz_closes_at)
             VALUES ($1, $2, $3, $4, $5)
@@ -1561,10 +1609,14 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     if (!['active', 'suspended'].includes(status)) throw new HttpError(400, 'status must be active or suspended');
     const { rows } = await pool.query(
       `UPDATE lms_enrollments SET status = CASE WHEN approved_at IS NOT NULL AND $2::text = 'active' THEN 'completed' ELSE $2::text END
-        WHERE id = $1 RETURNING id, status`,
+        WHERE id = $1 AND status <> 'withdrawn' RETURNING id, status`,
       [Number(req.params.id), status]
     );
-    if (!rows[0]) throw new HttpError(404, 'Enrollment not found');
+    if (!rows[0]) {
+      const ex = await pool.query('SELECT status FROM lms_enrollments WHERE id = $1', [Number(req.params.id)]);
+      if (ex.rows[0]) throw new HttpError(409, 'This student was withdrawn from the course. An admin can reinstate them.');
+      throw new HttpError(404, 'Enrollment not found');
+    }
     if (status === 'suspended') {
       await pool.query(
         `DELETE FROM lms_sessions WHERE student_id = (SELECT student_id FROM lms_enrollments WHERE id = $1)
@@ -1580,13 +1632,15 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   // issued from the Free Course tab once the fee is collected.
   app.post(`${admin}/enrollments/:id/approve`, ...staff, wrap(async (req, res) => {
     const { rows } = await pool.query(
-      `SELECT e.*, r.certificate_paid, r.admission_paid FROM lms_enrollments e
+      `SELECT e.*, r.certificate_paid, r.admission_paid, c.source FROM lms_enrollments e
+         JOIN lms_courses c ON c.id = e.course_id
          LEFT JOIN fc_registrations r ON r.id = e.registration_id WHERE e.id = $1`,
       [Number(req.params.id)]
     );
     const e = rows[0];
     if (!e) throw new HttpError(404, 'Enrollment not found');
     if (e.status === 'suspended') throw new HttpError(409, 'Enrollment is suspended');
+    if (e.status === 'withdrawn') throw new HttpError(409, 'This student was withdrawn from the course.');
 
     let certificate = null;
     let certificateNote = null;
@@ -1595,10 +1649,16 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
         holderName: req.body?.holderName,
         completedOn: req.body?.completedOn || todayInDhaka(),
       });
+    } else if (!e.registration_id && e.source !== 'builtin') {
+      // Other courses: the certificate is included in the course fee
+      certificate = await issueEnrollmentCertificate(pool, e.id, {
+        holderName: req.body?.holderName,
+        completedOn: req.body?.completedOn || todayInDhaka(),
+      });
     } else {
       certificateNote = e.registration_id
         ? 'Certificate fee (৳100) not paid. Record the payment in the Free Course tab, then issue the certificate there.'
-        : 'No registration linked, so no certificate can be issued.';
+        : 'This course has no website registration linked, so no certificate is issued (certificates are for the free computer course).';
     }
     await pool.query(
       `UPDATE lms_enrollments SET status = 'completed', approved_at = COALESCE(approved_at, NOW()),
@@ -1607,4 +1667,6 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     );
     res.json({ approved: true, certificateNo: certificate?.certificateNo ?? null, certificateNote });
   }));
+
+  return { requireStudent, requireLmsHeader };
 }

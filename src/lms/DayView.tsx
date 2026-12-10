@@ -78,9 +78,12 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
     { id: 'guide', label: 'গাইডেড ল্যাব', icon: <FlaskConical className="h-5 w-5" />, hidden: !day.guide },
     { id: 'practice', label: 'অনুশীলন', icon: <ClipboardList className="h-5 w-5" />, hidden: !day.practice },
     { id: 'files', label: 'ফাইল', icon: <FolderDown className="h-5 w-5" />, hidden: !day.resources?.length, badge: day.resources?.length ? bn(day.resources.length) : undefined },
-    { id: 'quiz', label: day.quiz.kind === 'final' ? 'ফাইনাল' : 'কুইজ', icon: <BookOpenCheck className="h-5 w-5" />, badge: day.quiz.state === 'submitted' ? '✓' : undefined },
+    { id: 'quiz', label: day.quiz.kind === 'final' ? 'ফাইনাল' : 'কুইজ', icon: <BookOpenCheck className="h-5 w-5" />, hidden: day.quiz.kind === 'none', badge: day.quiz.state === 'submitted' ? '✓' : undefined },
   ];
   const progressPct = pct(day.progress.done, day.progress.total);
+  // Show the first available section when the picked one does not exist for this day
+  const visibleTabs = tabs.filter((t) => !t.hidden);
+  const current = visibleTabs.some((t) => t.id === tab) ? tab : visibleTabs[0]?.id;
 
   return (
     <div className="space-y-6">
@@ -110,26 +113,32 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
       </div>
 
       {/* Tabs */}
-      <div className="sticky top-14 z-20 -mx-4 bg-cream/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:p-0">
+      {!visibleTabs.length && (
+        <div className="surface-card p-8 text-center text-ink/70">
+          <BookOpenCheck className="mx-auto h-10 w-10 text-ink/30" aria-hidden="true" />
+          <p className="mt-3">এই দিনের ক্লাসের উপকরণ এখনো যোগ করা হয়নি। ট্রেইনার যোগ করলে এখানে দেখা যাবে।</p>
+        </div>
+      )}
+      <div className={`sticky top-14 z-20 ${visibleTabs.length ? '' : 'hidden'} -mx-4 bg-cream/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:p-0`}>
         <div className="flex gap-2 overflow-x-auto rounded-2xl bg-white p-1.5 ring-1 ring-ink/10" role="tablist" aria-label="আজকের ক্লাস">
-          {tabs.filter((t) => !t.hidden).map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.id}
               type="button"
               role="tab"
-              aria-selected={tab === t.id}
+              aria-selected={current === t.id}
               onClick={() => setTab(t.id)}
-              className={`flex flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 font-semibold transition-colors ${tab === t.id ? 'bg-shonar text-white shadow' : 'text-ink/70 hover:bg-mint'}`}
+              className={`flex flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 font-semibold transition-colors ${current === t.id ? 'bg-shonar text-white shadow' : 'text-ink/70 hover:bg-mint'}`}
             >
               {t.icon}
               {t.label}
-              {t.badge && <span className={`rounded-full px-2 text-xs ${tab === t.id ? 'bg-white/20' : 'bg-mint text-shonar'}`}>{t.badge}</span>}
+              {t.badge && <span className={`rounded-full px-2 text-xs ${current === t.id ? 'bg-white/20' : 'bg-mint text-shonar'}`}>{t.badge}</span>}
             </button>
           ))}
         </div>
       </div>
 
-      {tab === 'slides' && day.slides > 0 && (
+      {current === 'slides' && day.slides > 0 && (
         <SlideViewer
           total={day.slides}
           url={(i) => `${slideUrl(day.enrollmentId, day.id, i)}?v=${day.slidesVersion}`}
@@ -137,11 +146,11 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
           onFinished={() => !day.ticks.slides && tick('slides', 'done')}
         />
       )}
-      {tab === 'videos' && day.videoList?.length > 0 && <VideoPanel day={day} onTick={tick} />}
-      {tab === 'guide' && day.guide && <GuidePanel guide={day.guide} ticks={day.ticks} onTick={tick} />}
-      {tab === 'practice' && day.practice && <PracticePanel practice={day.practice} ticks={day.ticks} onTick={tick} />}
-      {tab === 'files' && <FilesPanel day={day} />}
-      {tab === 'quiz' && <QuizPanel day={day} onStart={() => setStartOpen(true)} />}
+      {current === 'videos' && day.videoList?.length > 0 && <VideoPanel day={day} onTick={tick} />}
+      {current === 'guide' && day.guide && <GuidePanel guide={day.guide} ticks={day.ticks} onTick={tick} />}
+      {current === 'practice' && day.practice && <PracticePanel practice={day.practice} ticks={day.ticks} onTick={tick} />}
+      {current === 'files' && <FilesPanel day={day} />}
+      {current === 'quiz' && <QuizPanel day={day} onStart={() => setStartOpen(true)} />}
 
       {startOpen && <StartDialog enrollmentId={day.enrollmentId} module={day} onClose={() => setStartOpen(false)} onFailed={load} />}
 

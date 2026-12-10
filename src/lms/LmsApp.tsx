@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { GraduationCap, LayoutDashboard, LogOut, Phone, UserRound } from 'lucide-react';
+import { GraduationCap, LayoutDashboard, LogOut, Phone, ShoppingBag, UserRound } from 'lucide-react';
 import { HELPLINE } from '../app/lib/freeCourse';
 import { api, ApiError, go, SESSION_EXPIRED, type Me } from './api';
 import { Login } from './Login';
@@ -8,19 +8,22 @@ import { DayView } from './DayView';
 import { QuizRunner } from './QuizRunner';
 import { ResultView } from './ResultView';
 import { Profile } from './Profile';
+import { Shop } from './Shop';
 import { Spinner } from './ui';
 
-type Route = { name: 'home' } | { name: 'day'; id: number } | { name: 'quiz'; id: number } | { name: 'result'; id: number } | { name: 'profile' };
+type Route = { name: 'home' } | { name: 'day'; id: number } | { name: 'quiz'; id: number } | { name: 'result'; id: number } | { name: 'profile' } | { name: 'shop' };
 
 function parseRoute(hash: string): Route {
   const m = hash.match(/^#\/(day|quiz|result)\/(\d+)$/);
   if (m) return { name: m[1] as 'day' | 'quiz' | 'result', id: Number(m[2]) };
   if (hash === '#/profile') return { name: 'profile' };
+  if (hash.split('?')[0] === '#/shop') return { name: 'shop' };
   return { name: 'home' };
 }
 
 const NAV = [
   { href: '#/', label: 'ড্যাশবোর্ড', icon: LayoutDashboard, match: (r: Route) => r.name === 'home' || r.name === 'day' || r.name === 'result' },
+  { href: '#/shop', label: 'আরও কোর্স', short: 'কোর্স', icon: ShoppingBag, match: (r: Route) => r.name === 'shop' },
   { href: '#/profile', label: 'প্রোফাইল ও ফলাফল', short: 'প্রোফাইল', icon: UserRound, match: (r: Route) => r.name === 'profile' },
 ];
 
@@ -187,6 +190,7 @@ export function LmsApp() {
           {route.name === 'quiz' && <QuizRunner attemptId={route.id} me={me} />}
           {route.name === 'result' && <ResultView attemptId={route.id} me={me} />}
           {route.name === 'profile' && <Profile me={me} onLogout={logout} />}
+          {route.name === 'shop' && <Shop onEnrolled={loadMe} />}
         </main>
       </div>
 

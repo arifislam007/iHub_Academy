@@ -10,6 +10,7 @@ import { Footer } from "./components/Footer";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { FreeComputerCourse } from "./components/FreeComputerCourse";
 import { CertificateVerify } from "./components/CertificateVerify";
+import { OnlineCourses, ENROLL_HASH } from "./components/OnlineCourses";
 import { FREE_COURSE_HASH, VERIFY_HASH, hashRoute } from "./lib/freeCourse";
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig } from "motion/react";
@@ -25,7 +26,7 @@ export default function App() {
       const next = hashRoute(window.location.hash);
       // The pixel's own PageView covers the first load. Count switches to or from a
       // standalone page here, but not scrolling between sections (#contact, #courses…)
-      const standalone = (r: string) => r === FREE_COURSE_HASH || r === VERIFY_HASH;
+      const standalone = (r: string) => r === FREE_COURSE_HASH || r === VERIFY_HASH || r === ENROLL_HASH;
       if (next !== routeRef.current && (standalone(next) || standalone(routeRef.current))) {
         trackPixel('PageView');
       }
@@ -38,10 +39,10 @@ export default function App() {
 
   const showAdmin = route === '#admin';
 
-  if (route === FREE_COURSE_HASH || route === VERIFY_HASH) {
+  if (route === FREE_COURSE_HASH || route === VERIFY_HASH || route === ENROLL_HASH) {
     return (
       <MotionConfig reducedMotion="user">
-        {route === FREE_COURSE_HASH ? <FreeComputerCourse /> : <CertificateVerify />}
+        {route === FREE_COURSE_HASH ? <FreeComputerCourse /> : route === ENROLL_HASH ? <OnlineCourses /> : <CertificateVerify />}
       </MotionConfig>
     );
   }

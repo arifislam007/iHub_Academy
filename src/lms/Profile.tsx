@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Award, KeyRound, Loader2, LogOut, Phone, ShieldCheck } from 'lucide-react';
 import { HELPLINE } from '../app/lib/freeCourse';
-import { api, bn, type Enrollment, type Me } from './api';
+import { api, bn, dayDone, type Enrollment, type Me } from './api';
 import { DayIcon, pct, ProgressBar, ProgressRing } from './ui';
 
 export function Profile({ me, onLogout }: { me: Me; onLogout: () => void }) {
@@ -42,7 +42,7 @@ export function Profile({ me, onLogout }: { me: Me; onLogout: () => void }) {
 }
 
 function CourseResults({ enrollment: e }: { enrollment: Enrollment }) {
-  const done = e.modules.filter((m) => m.quiz.state === 'submitted').length;
+  const done = e.modules.filter(dayDone).length;
   return (
     <section className="surface-card overflow-hidden">
       <div className="flex flex-col gap-5 border-b border-ink/10 p-6 sm:flex-row sm:items-center sm:justify-between">
@@ -85,7 +85,7 @@ function CourseResults({ enrollment: e }: { enrollment: Enrollment }) {
                 ) : q.state === 'missed' ? (
                   <span className="text-sm font-semibold text-red-700">অংশ নেননি</span>
                 ) : (
-                  <span className="text-sm text-ink/40">{q.state === 'locked' ? 'খোলা হয়নি' : 'বাকি'}</span>
+                  <span className="text-sm text-ink/40">{q.state === 'locked' ? 'খোলা হয়নি' : q.kind === 'none' ? 'কুইজ নেই' : 'বাকি'}</span>
                 )}
               </div>
             </li>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  CalendarDays, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
+  BookCopy, CalendarDays, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
 } from 'lucide-react';
 import { staffApi, STAFF_EXPIRED, type Role, type StaffUser } from './api';
 import { StaffLogin } from './Login';
@@ -9,17 +9,19 @@ import { Registrations } from './pages/Registrations';
 import { Batches } from './pages/Batches';
 import { LmsAdmin } from './pages/LmsAdmin';
 import { Materials } from './pages/Materials';
+import { Courses } from './pages/Courses';
 import { Contacts } from './pages/Contacts';
 import { StaffUsers } from './pages/StaffUsers';
 import { Account } from './pages/Account';
 
-type PageId = 'dashboard' | 'batches' | 'registrations' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'account';
+type PageId = 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'account';
 
 const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typeof LayoutDashboard; roles: Role[]; group: string }[] = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard, roles: ['admin', 'trainer'], group: '' },
-  { id: 'batches', label: 'Batches', title: 'Batches', hint: 'Start and end dates, seats and which batch is open for admission', icon: CalendarRange, roles: ['admin'], group: 'Admissions' },
+  { id: 'batches', label: 'Batches', title: 'Batches', hint: 'Batches of each course: dates, seats, admission and which batch new students join', icon: CalendarRange, roles: ['admin'], group: 'Admissions' },
   { id: 'registrations', label: 'Registrations', title: 'Registrations & payments', hint: 'Free computer course admissions, cash payments and certificates', icon: ClipboardList, roles: ['admin'], group: 'Admissions' },
-  { id: 'materials', label: 'Class materials', title: 'Class materials', hint: 'Slides, guided lab and practice for each day — present in class and see each student’s progress', icon: Presentation, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'courses', label: 'Courses', title: 'Courses', hint: 'Create a course, set up its days and quizzes, then add materials and students', icon: BookCopy, roles: ['admin'], group: 'Learning portal' },
+  { id: 'materials', label: 'Class materials', title: 'Class materials', hint: 'Slides, videos, files, guided lab, practice and quiz questions for each day — present in class and see each student’s progress', icon: Presentation, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'schedule', label: 'Days & quizzes', title: 'Days & quiz windows', hint: 'Open each day for students and set when its quiz runs', icon: CalendarDays, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'students', label: 'Students & results', title: 'Students & results', hint: 'Enroll, send PINs, follow progress and approve completion', icon: GraduationCap, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'contacts', label: 'Contact messages', title: 'Contact messages', hint: 'Messages sent from the website contact form', icon: Mail, roles: ['admin'], group: 'Website' },
@@ -177,9 +179,10 @@ export function AdminApp() {
           {current.id === 'dashboard' && <Dashboard user={user} />}
           {current.id === 'batches' && <Batches />}
           {current.id === 'registrations' && <Panel><Registrations /></Panel>}
+          {current.id === 'courses' && <Courses />}
           {current.id === 'materials' && <Materials />}
           {current.id === 'schedule' && <Panel><LmsAdmin view="schedule" /></Panel>}
-          {current.id === 'students' && <Panel><LmsAdmin view="students" /></Panel>}
+          {current.id === 'students' && <Panel><LmsAdmin view="students" isAdmin={user.role === 'admin'} /></Panel>}
           {current.id === 'contacts' && <Contacts />}
           {current.id === 'staff' && <StaffUsers me={user} />}
           {current.id === 'account' && <Account user={user} />}

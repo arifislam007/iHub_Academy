@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BookOpenCheck, CheckCircle2, PlayCircle, ClipboardCheck, ClipboardList, FlaskConical, Lightbulb, ListChecks, Presentation, RefreshCw, Upload, Users,
+  BookOpenCheck, CheckCircle2, PlayCircle, ClipboardCheck, ClipboardList, FlaskConical, HelpCircle, Lightbulb, ListChecks, PenLine, Presentation, RefreshCw, Upload, Users,
 } from 'lucide-react';
 import { apiBase } from '../../app/lib/freeCourse';
 import { staffApi } from '../api';
@@ -9,13 +9,19 @@ import type { DayDetail } from '../../lms/api';
 import { DayIcon } from '../../lms/ui';
 import { MaterialUploads, type SlidesSource, type StaffResource } from './MaterialUploads';
 import { MaterialVideos, type StaffVideo } from './MaterialVideos';
+import { QuestionBank } from './QuestionBank';
+import { DayContentEditor } from './DayContentEditor';
+import { CoursePicker, quizLabel, useCourses, type QuizKind } from '../courses';
 
 type ModuleRow = {
   id: number;
   day_no: number;
   title_bn: string;
   title_en: string;
-  quiz_kind: 'daily' | 'final';
+  quiz_kind: QuizKind;
+  quiz_questions: number;
+  quiz_minutes: number;
+  question_count: number;
   slide_count: number;
   labs: number;
   tasks: number;
@@ -29,7 +35,10 @@ type Material = {
   day: number;
   titleBn: string;
   titleEn: string;
-  quizKind: 'daily' | 'final';
+  quizKind: QuizKind;
+  builtin: boolean;
+  questionCount: number;
+  contentUpdated: { by: string | null; at: string } | null;
   quizQuestions: number;
   quizMinutes: number;
   slides: number;
@@ -57,31 +66,49 @@ type ClassProgress = {
   }[];
 };
 
-type Tab = 'slides' | 'videos' | 'guide' | 'practice' | 'trainer' | 'progress' | 'uploads';
+type Tab = 'slides' | 'videos' | 'guide' | 'practice' | 'trainer' | 'progress' | 'uploads' | 'questions' | 'write';
 
 export function Materials() {
+  const { courses, course, slug, setSlug, error: coursesError } = useCourses();
   const [modules, setModules] = useState<ModuleRow[]>([]);
   const [moduleId, setModuleId] = useState<number | null>(null);
   const [material, setMaterial] = useState<Material | null>(null);
   const [tab, setTab] = useState<Tab>('slides');
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0); // bumps after an upload so slides reload
+  const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    staffApi<{ modules: ModuleRow[] }>('/api/lms/admin/materials')
+  const loadModules = (keepDay = true) =>
+    staffApi<{ modules: ModuleRow[] }>(`/api/lms/admin/materials?course=${encodeURIComponent(slug)}`)
       .then((r) => {
         setModules(r.modules);
-        setModuleId((id) => id ?? r.modules[0]?.id ?? null);
+        // A day picked on the Courses page ("Materials" button) opens first
+        const wanted = Number(window.sessionStorage.getItem('staff.day'));
+        window.sessionStorage.removeItem('staff.day');
+        setModuleId((id) =>
+          r.modules.some((m) => m.id === wanted) ? wanted : keepDay && r.modules.some((m) => m.id === id) ? id : r.modules[0]?.id ?? null
+        );
+        setLoaded(true);
       })
       .catch((e) => setError(e.message));
-  }, []);
+
+  useEffect(() => {
+    if (!slug) return;
+    setLoaded(false);
+    setMaterial(null);
+    loadModules(false);
+  }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadMaterial = (id: number, keepVisible = false) => {
     if (!keepVisible) setMaterial(null);
     staffApi<Material>(`/api/lms/admin/materials/${id}`)
       .then((m) => {
         setMaterial(m);
-        setTab((t) => (t === 'slides' && !m.slides ? 'guide' : t));
+        setTab((t) => {
+          if (t === 'write' && m.builtin) return 'slides';
+          if (t !== 'slides' || m.slides) return t;
+          return m.guide ? 'guide' : m.builtin ? 'videos' : 'uploads';
+        });
       })
       .catch((e) => setError(e.message));
   };
@@ -98,12 +125,25 @@ export function Materials() {
     { id: 'trainer', label: 'Trainer notes', icon: <Lightbulb className="h-5 w-5" />, hidden: !material?.guide?.trainer },
     { id: 'progress', label: 'Class progress', icon: <Users className="h-5 w-5" /> },
     { id: 'uploads', label: `Uploads${material?.resources.length ? ` (${material.resources.length})` : ''}`, icon: <Upload className="h-5 w-5" /> },
+    { id: 'write', label: 'Write lab & practice', icon: <PenLine className="h-5 w-5" />, hidden: material?.builtin !== false },
+    { id: 'questions', label: `Quiz questions${material?.questionCount ? ` (${material.questionCount})` : ''}`, icon: <HelpCircle className="h-5 w-5" /> },
   ];
 
-  if (error) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{error}</p>;
+  if (error || coursesError) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{error || coursesError}</p>;
 
   return (
     <div className="space-y-6">
+      {courses.length > 1 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <CoursePicker courses={courses} slug={slug} onChange={setSlug} />
+          {course?.status === 'draft' && <span className="pill bg-amber-100 text-amber-900">Draft — students cannot see this course yet</span>}
+        </div>
+      )}
+      {loaded && !modules.length && (
+        <p className="rounded-[1.75rem] border border-ink/10 bg-white p-8 text-center text-ink/60">
+          This course has no days yet. An admin can add days on the <a className="font-semibold text-shonar underline" href="#courses">Courses</a> page.
+        </p>
+      )}
       {/* Day picker */}
       <div className="flex gap-3 overflow-x-auto pb-2" role="tablist" aria-label="Day">
         {modules.map((m) => {
@@ -121,7 +161,7 @@ export function Materials() {
                 <DayIcon day={m.day_no} className="h-5 w-5" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-bold">Day {m.day_no}{m.quiz_kind === 'final' ? ' · Final' : ''}</span>
+                <span className="block text-sm font-bold">Day {m.day_no}{m.quiz_kind === 'final' ? ' · Final' : ''}{m.quiz_kind === 'daily' && !m.question_count ? ' · no questions' : ''}</span>
                 <span className={`block truncate text-xs ${active ? 'text-white/75' : 'text-ink/60'}`}>{m.title_en}</span>
               </span>
             </button>
@@ -129,7 +169,7 @@ export function Materials() {
         })}
       </div>
 
-      {!material ? (
+      {!modules.length && loaded ? null : !material ? (
         <div className="flex justify-center py-20">
           <span className="h-10 w-10 animate-spin rounded-full border-4 border-shonar/20 border-t-shonar" role="status" aria-label="Loading" />
         </div>
@@ -153,7 +193,7 @@ export function Materials() {
               {material.videos.length > 0 && <span className="pill bg-mint text-shonar">{material.videos.length} video{material.videos.length === 1 ? '' : 's'}</span>}
               {material.resources.length > 0 && <span className="pill bg-mint text-shonar">{material.resources.length} file{material.resources.length === 1 ? "" : "s"}</span>}
               {material.slidesSource.type === 'uploaded' && <span className="pill bg-sunrise/30 text-ink">Slides updated</span>}
-              <span className="pill bg-sunrise/30 text-ink">{material.quizKind === 'final' ? 'Final exam' : 'Quiz'}: {material.quizQuestions} MCQ · {material.quizMinutes} min</span>
+              <span className="pill bg-sunrise/30 text-ink">{quizLabel(material.quizKind, material.quizQuestions, material.quizMinutes)}</span>
             </div>
           </div>
 
@@ -186,9 +226,22 @@ export function Materials() {
             {tab === 'guide' && material.guide && <GuidePanel guide={material.guide} />}
             {tab === 'practice' && material.practice && <PracticePanel practice={material.practice} />}
             {tab === 'trainer' && material.guide?.trainer && <TrainerNotes trainer={material.guide.trainer} />}
-            {tab === 'progress' && <ClassProgressPanel material={material} />}
+            {tab === 'progress' && <ClassProgressPanel material={material} courseSlug={slug} />}
+            {tab === 'questions' && <QuestionBank moduleId={material.id} day={material.day} onChanged={() => loadMaterial(material.id, true)} />}
+            {tab === 'write' && !material.builtin && (
+              <DayContentEditor
+                key={`${material.id}-${material.contentUpdated?.at ?? ''}`}
+                moduleId={material.id}
+                day={material.day}
+                guide={material.guide}
+                practice={material.practice}
+                updated={material.contentUpdated}
+                onSaved={() => { loadMaterial(material.id, true); loadModules(); }}
+              />
+            )}
             {tab === 'uploads' && (
               <MaterialUploads
+                builtin={material.builtin}
                 moduleId={material.id}
                 day={material.day}
                 slides={material.slides}
@@ -237,7 +290,7 @@ function TrainerNotes({ trainer }: { trainer: { prep: string[]; tips: string[]; 
   );
 }
 
-function ClassProgressPanel({ material }: { material: Material }) {
+function ClassProgressPanel({ material, courseSlug }: { material: Material; courseSlug: string }) {
   const [batches, setBatches] = useState<string[]>([]);
   const [batch, setBatch] = useState('');
   const [data, setData] = useState<ClassProgress | null>(null);
@@ -245,13 +298,13 @@ function ClassProgressPanel({ material }: { material: Material }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    staffApi<{ batches: string[]; batch: string }>('/api/lms/admin/overview')
+    staffApi<{ batches: string[]; batch: string }>(`/api/lms/admin/overview?course=${encodeURIComponent(courseSlug)}`)
       .then((r) => {
         setBatches(r.batches);
-        setBatch((b) => b || r.batch);
+        setBatch(r.batch);
       })
       .catch(() => {});
-  }, []);
+  }, [courseSlug]);
 
   const load = async (b = batch) => {
     setBusy(true);
@@ -322,7 +375,7 @@ function ClassProgressPanel({ material }: { material: Material }) {
               {labs.map((l, i) => <th key={i} className="p-3 text-center">Lab {i + 1}</th>)}
               <th className="p-3 text-center">Practice tasks</th>
               <th className="p-3">Needs practice</th>
-              <th className="p-3 text-center">{material.quizKind === 'final' ? 'Final' : 'Quiz'}</th>
+              {material.quizKind !== 'none' && <th className="p-3 text-center">{material.quizKind === 'final' ? 'Final' : 'Quiz'}</th>}
             </tr>
           </thead>
           <tbody>
@@ -356,9 +409,9 @@ function ClassProgressPanel({ material }: { material: Material }) {
                   })}
                   <td className="p-3 text-center font-semibold">{tasks.filter((_, ti) => s.ticks[`task${ti + 1}`]).length}/{tasks.length}</td>
                   <td className="p-3 text-xs">{more.length ? more.map((m) => <span key={m} className="mb-1 block rounded bg-sunrise/25 px-1.5 py-0.5">{m}</span>) : <span className="text-ink/30">—</span>}</td>
-                  <td className="p-3 text-center">
+                  {material.quizKind !== 'none' && <td className="p-3 text-center">
                     {s.quiz?.submitted ? <span className="pill bg-mint text-shonar">{s.quiz.score}/{s.quiz.maxScore}</span> : s.quiz ? <span className="text-xs">in progress</span> : <span className="text-ink/30">—</span>}
-                  </td>
+                  </td>}
                 </tr>
               );
             })}

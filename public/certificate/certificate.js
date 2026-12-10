@@ -19,6 +19,8 @@
     batch: '',
     date: '',
     course: '7 DAYS BASIC COMPUTER COURSE',
+    text: 'The above named individual has successfully completed the hands-on training in computer literacy, hardware, operating systems, English & Bangla typing, Microsoft Word, e-mail, web browsing and digital safety at Sombhabona Learning and Innovation Hub, Mirpur, Dhaka.',
+    seal: '7 DAYS',
     verifyUrl: ''
   };
 
@@ -49,6 +51,11 @@
         el.textContent = values[key];
       });
     });
+    // Longer course names (other courses) get a smaller font so they stay on one or two lines
+    var courseEl = document.querySelector('[data-field="course"]');
+    if (courseEl) courseEl.style.fontSize = (values.course || '').length > 60 ? '18px' : (values.course || '').length > 38 ? '21px' : '';
+    var sealEl = document.querySelector('[data-field="seal"]');
+    if (sealEl) sealEl.style.fontSize = values.seal && values.seal !== DEFAULTS.seal ? '18px' : '';
     var nameEl = document.querySelector('[data-field="name"]');
     var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     fonts.then(function () { fitName(nameEl); });
@@ -102,6 +109,11 @@
         var verifyUrl = window.location.origin + '/#verify?no=' + encodeURIComponent(c.certificateNo);
         fill(Object.assign({}, DEFAULTS, {
           name: c.name,
+          course: c.course || DEFAULTS.course,
+          // Other courses: a general sentence and seal instead of the free course's topics
+          text: !c.course || c.course === DEFAULTS.course ? DEFAULTS.text
+            : 'The above named individual has successfully completed the course named below at Sombhabona Learning and Innovation Hub, Mirpur, Dhaka.',
+          seal: !c.course || c.course === DEFAULTS.course ? DEFAULTS.seal : 'COURSE',
           serial: c.certificateNo,
           from: fmtDate(c.courseFrom),
           to: fmtDate(c.completedOn),

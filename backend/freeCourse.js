@@ -29,7 +29,7 @@ function requestOrigin(req) {
  * Public site URL: PUBLIC_SITE_URL, unless it is missing or still points at localhost
  * while the site is being used on a real domain (a common deploy slip). Then use that domain.
  */
-function siteUrl(req) {
+export function siteUrl(req) {
   const origin = requestOrigin(req);
   if (CONFIGURED_SITE_URL && !(isLocalUrl(CONFIGURED_SITE_URL) && origin && !isLocalUrl(origin))) {
     return CONFIGURED_SITE_URL;
@@ -38,13 +38,15 @@ function siteUrl(req) {
 }
 
 // Where shurjoPay sends the student back. Same origin as the site in production (nginx proxies /api).
-function returnUrl(req) {
+export function returnBaseUrl(req) {
   const origin = requestOrigin(req);
-  const api =
-    CONFIGURED_API_URL && !(isLocalUrl(CONFIGURED_API_URL) && origin && !isLocalUrl(origin))
-      ? CONFIGURED_API_URL
-      : siteUrl(req);
-  return `${api}/api/free-course/payment/return`;
+  return CONFIGURED_API_URL && !(isLocalUrl(CONFIGURED_API_URL) && origin && !isLocalUrl(origin))
+    ? CONFIGURED_API_URL
+    : siteUrl(req);
+}
+
+function returnUrl(req) {
+  return `${returnBaseUrl(req)}/api/free-course/payment/return`;
 }
 
 const LIMITS = { name: 100, location: 120 };
@@ -257,6 +259,46 @@ export async function issueCertificate(db, registrationId, { holderName: rawName
     );
     if (inserted.rows[0]) return { certificateNo: inserted.rows[0].certificate_no, existing: false };
     const raced = await db.query('SELECT certificate_no FROM fc_certificates WHERE registration_id = $1', [registrationId]);
+    if (raced.rows[0]) return { certificateNo: raced.rows[0].certificate_no, existing: true };
+  }
+  throw new CertificateError(500, 'Could not generate a certificate number');
+}
+
+/**
+ * Certificate for an enrollment in any other course (bought online, cash or added by staff).
+ * The fee is included in the course price, so approval is enough. Stored in fc_certificates
+ * too, so the same verify link and printable page work. Returns the existing one if issued.
+ */
+export async function issueEnrollmentCertificate(db, enrollmentId, { holderName: rawName, completedOn: rawDate } = {}) {
+  const completedOn = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayInDhaka();
+  const existing = await db.query('SELECT certificate_no FROM fc_certificates WHERE enrollment_id = $1', [enrollmentId]);
+  if (existing.rows[0]) return { certificateNo: existing.rows[0].certificate_no, existing: true };
+  const { rows } = await db.query(
+    `SELECT e.id, e.batch, st.name, c.title, c.certificate_name,
+            to_char((e.created_at AT TIME ZONE 'Asia/Dhaka')::date, 'YYYY-MM-DD') AS joined_on,
+            (SELECT to_char(MIN(o.verified_at AT TIME ZONE 'Asia/Dhaka')::date, 'YYYY-MM-DD') FROM lms_orders o WHERE o.enrollment_id = e.id AND o.status = 'paid') AS paid_on
+       FROM lms_enrollments e JOIN lms_students st ON st.id = e.student_id JOIN lms_courses c ON c.id = e.course_id
+      WHERE e.id = $1`,
+    [enrollmentId]
+  );
+  const e = rows[0];
+  if (!e) throw new CertificateError(404, 'Enrollment not found');
+  const holderName = cleanText(rawName ?? e.name, 60);
+  if (!holderName || !/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(holderName)) {
+    throw new CertificateError(400, 'Name on the certificate must be in English letters (A-Z), e.g. "Rahim Uddin".');
+  }
+  const courseFrom = [e.joined_on, e.paid_on].filter(Boolean).sort()[0] || completedOn;
+  if (completedOn < courseFrom) throw new CertificateError(400, `Completion date cannot be before the student joined (${courseFrom}).`);
+  const courseName = (e.certificate_name || e.title).trim().toUpperCase().slice(0, 150);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const inserted = await db.query(
+      `INSERT INTO fc_certificates (enrollment_id, certificate_no, holder_name, course_name, course_from, completed_on, batch_no)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT DO NOTHING RETURNING certificate_no`,
+      [enrollmentId, newCertificateNo(), holderName, courseName, courseFrom, completedOn, e.batch.slice(0, 10)]
+    );
+    if (inserted.rows[0]) return { certificateNo: inserted.rows[0].certificate_no, existing: false };
+    const raced = await db.query('SELECT certificate_no FROM fc_certificates WHERE enrollment_id = $1', [enrollmentId]);
     if (raced.rows[0]) return { certificateNo: raced.rows[0].certificate_no, existing: true };
   }
   throw new CertificateError(500, 'Could not generate a certificate number');
@@ -492,7 +534,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
         `SELECT c.certificate_no, c.holder_name, c.course_name, c.batch_no,
                 to_char(c.course_from, 'YYYY-MM-DD') AS course_from,
                 to_char(c.completed_on, 'YYYY-MM-DD') AS completed_on, c.issued_at, c.revoked, r.id AS registration_id
-           FROM fc_certificates c JOIN fc_registrations r ON r.id = c.registration_id
+           FROM fc_certificates c LEFT JOIN fc_registrations r ON r.id = c.registration_id
           WHERE c.certificate_no = $1`,
         [no]
       );
@@ -508,7 +550,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
         completedOn: cert.completed_on,
         batchNo: cert.batch_no,
         issuedAt: cert.issued_at,
-        regNo: regNo(cert.registration_id),
+        regNo: cert.registration_id ? regNo(cert.registration_id) : null,
       });
     } catch (error) {
       console.error('Error verifying certificate:', error);

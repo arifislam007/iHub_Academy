@@ -1,7 +1,8 @@
 // Student LMS API client. The session is an HttpOnly cookie set by /api/lms/login.
 import { apiBase, networkErrorMessage } from '../app/lib/freeCourse';
 
-export type QuizState = 'locked' | 'not_open' | 'open' | 'in_progress' | 'submitted' | 'missed';
+/** 'none' = the day is open but has no quiz */
+export type QuizState = 'locked' | 'not_open' | 'open' | 'in_progress' | 'submitted' | 'missed' | 'none';
 
 export type ModuleOverview = {
   id: number;
@@ -14,7 +15,7 @@ export type ModuleOverview = {
   videos: number;
   progress: { done: number; total: number };
   quiz: {
-    kind: 'daily' | 'final';
+    kind: 'daily' | 'final' | 'none';
     questions: number;
     minutes: number;
     state: QuizState;
@@ -46,6 +47,10 @@ export type Enrollment = {
   };
   certificate: { certificateNo: string } | null;
 };
+
+/** A day is complete when its quiz is submitted; a day without a quiz, when all its class work is ticked. */
+export const dayDone = (m: ModuleOverview) =>
+  m.quiz.state === 'submitted' || (m.quiz.kind === 'none' && m.unlocked && m.progress.total > 0 && m.progress.done >= m.progress.total);
 
 export type Me = { student: { name: string; phone: string }; enrollments: Enrollment[] };
 

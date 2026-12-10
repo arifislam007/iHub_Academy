@@ -8,7 +8,9 @@ import rateLimit from 'express-rate-limit';
 import { registerFreeCourseRoutes, FC_SCHEMA_SQL } from './freeCourse.js';
 import { registerLmsRoutes, LMS_SCHEMA_SQL, seedLmsContent } from './lms.js';
 import { createStaffAuth, STAFF_SCHEMA_SQL } from './staff.js';
-import { registerBatchRoutes, BATCH_SCHEMA_SQL, seedBatches } from './batches.js';
+import { registerBatchRoutes, BATCH_SCHEMA_SQL, seedBatches, linkBatchesToCourses } from './batches.js';
+import { registerCourseRoutes, COURSE_CONTENT_PATH } from './courses.js';
+import { registerShopRoutes, SHOP_SCHEMA_SQL } from './shop.js';
 import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
@@ -66,7 +68,9 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 if (allowedOrigins.length) {
   app.use(cors({ origin: allowedOrigins }));
 }
-app.use(express.json({ limit: '10kb' }));
+// Small JSON bodies everywhere, except a day's guided lab/practice text, which parses its own (larger) body
+const smallJson = express.json({ limit: '10kb' });
+app.use((req, res, next) => (COURSE_CONTENT_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'no-store');
@@ -221,7 +225,13 @@ app.post('/api/contacts', submitLimiter, async (req, res) => {
 registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter, escapeCsv });
 
 // Student LMS (login, daily quizzes, results) and its staff tools
-registerLmsRoutes(app, { pool, requireStaff: requireTrainer });
+const lmsAuth = registerLmsRoutes(app, { pool, requireStaff: requireTrainer });
+
+// Buying courses (website + student portal), shurjoPay, automatic enrollment
+registerShopRoutes(app, { pool, ...lmsAuth, requireAdmin, requireTrainer });
+
+// Staff-made courses: days, guided lab/practice text, question bank, students
+registerCourseRoutes(app, { pool, requireAdmin, requireTrainer });
 
 // Staff portal: login, accounts, dashboard
 staffAuth.registerRoutes(app);
@@ -259,8 +269,10 @@ app.use((err, req, res, next) => {
     await pool.query(LMS_SCHEMA_SQL);
     await pool.query(STAFF_SCHEMA_SQL);
     await pool.query(BATCH_SCHEMA_SQL);
+    await pool.query(SHOP_SCHEMA_SQL);
     await seedBatches(pool);
     const courses = await seedLmsContent(pool);
+    await linkBatchesToCourses(pool); // every batch belongs to one course
     console.log('LMS courses loaded:', courses.map((c) => `${c.slug} (${c.questions} questions)`).join(', '));
     if (!isShurjoPayConfigured()) {
       console.warn('SP_USERNAME / SP_PASSWORD (or SHURJOPAY_USERNAME / SHURJOPAY_PASSWORD) not set: online payment for the free course is disabled.');

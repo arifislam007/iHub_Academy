@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CalendarPlus, CalendarRange, CheckCircle2, Clock, DoorClosed, DoorOpen, Loader2, Pencil, Star, Trash2, Users, X } from 'lucide-react';
 import { staffApi } from '../api';
+import { CoursePicker, useCourses } from '../courses';
 
 type Batch = {
   id: number;
@@ -28,7 +29,11 @@ type Form = {
   orientationTime: string;
   admissionOpen: boolean;
   makeCurrent: boolean;
+  code?: string;
 };
+
+/** Words that depend on the course: the free course's current batch is on the website; others' is where online buyers go. */
+type Ctx = { courseId: number; builtin: boolean; title: string };
 
 const fmtDate = (d: string | null) =>
   d ? new Date(`${d}T00:00:00+06:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' }) : '—';
@@ -43,6 +48,7 @@ function nextBatchNo(batches: Batch[]) {
 }
 
 export function Batches() {
+  const { courses, course, slug, setSlug } = useCourses();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -50,13 +56,14 @@ export function Batches() {
   const [editing, setEditing] = useState<number | null>(null);
 
   const load = useCallback(async () => {
+    if (!course) return;
     try {
-      const r = await staffApi<{ batches: Batch[] }>('/api/free-course/admin/batches');
+      const r = await staffApi<{ batches: Batch[] }>(`/api/free-course/admin/batches?course=${course.id}`);
       setBatches(r.batches);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load');
     }
-  }, []);
+  }, [course?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     load();
@@ -81,9 +88,15 @@ export function Batches() {
 
   const current = batches.find((b) => b.isCurrent);
   const others = batches.filter((b) => !b.isCurrent);
+  if (!course) return null;
+  const ctx: Ctx = { courseId: course.id, builtin: course.builtin, title: course.title };
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <CoursePicker courses={courses} slug={slug} onChange={(s) => { setBatches([]); setEditing(null); setSlug(s); }} />
+        <p className="text-sm text-ink/60">Each batch belongs to one course. A course can have many batches.</p>
+      </div>
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-shonar/30 bg-mint p-3 text-sm">{notice}</p>}
 
@@ -91,6 +104,7 @@ export function Batches() {
         <div className="space-y-6">
           {current ? (
             <BatchCard
+              ctx={ctx}
               batch={current}
               busy={busy}
               editing={editing === current.id}
@@ -99,7 +113,9 @@ export function Batches() {
               onSaved={() => setEditing(null)}
             />
           ) : (
-            <p className="rounded-[1.75rem] border border-amber-200 bg-amber-50 p-6 text-amber-900">No current batch. Create one and tick “Make it the current batch”.</p>
+            <p className="rounded-[1.75rem] border border-amber-200 bg-amber-50 p-6 text-amber-900">
+              {batches.length ? 'No current batch.' : `“${course.title}” has no batches yet.`} Create one and tick “Make it the current batch”{ctx.builtin ? '' : ' — online buyers join the current batch'}.
+            </p>
           )}
 
           {others.length > 0 && (
@@ -109,6 +125,7 @@ export function Batches() {
                 {others.map((b) => (
                   <BatchCard
                     key={b.id}
+                    ctx={ctx}
                     batch={b}
                     busy={busy}
                     editing={editing === b.id}
@@ -122,7 +139,7 @@ export function Batches() {
           )}
         </div>
 
-        <CreateBatch batches={batches} busy={busy} run={run} />
+        <CreateBatch key={ctx.courseId} ctx={ctx} batches={batches} busy={busy} run={run} />
       </div>
     </div>
   );
@@ -130,7 +147,8 @@ export function Batches() {
 
 type RunFn = (fn: () => Promise<{ batches: Batch[] } | void>, ok: string) => Promise<boolean>;
 
-function BatchCard({ batch: b, busy, editing, onEdit, run, onSaved }: {
+function BatchCard({ ctx, batch: b, busy, editing, onEdit, run, onSaved }: {
+  ctx: Ctx;
   batch: Batch;
   busy: boolean;
   editing: boolean;
@@ -157,7 +175,7 @@ function BatchCard({ batch: b, busy, editing, onEdit, run, onSaved }: {
             <span className={`font-bangla flex items-center gap-1.5 text-sm ${b.isCurrent ? 'text-white/85' : 'text-ink/70'}`}><Clock className="h-4 w-4" aria-hidden="true" /> {b.classTime}</span>
           </p>
         </div>
-        <div className="w-full shrink-0 sm:w-56">
+        {ctx.builtin && <div className="w-full shrink-0 sm:w-56">
           <div className="mb-1.5 flex justify-between text-sm">
             <span className={b.isCurrent ? 'text-white/80' : 'text-ink/60'}>Seats filled</span>
             <span className="font-bold">{b.admitted}/{b.seats}</span>
@@ -166,11 +184,14 @@ function BatchCard({ batch: b, busy, editing, onEdit, run, onSaved }: {
             <div className={`h-full rounded-full ${b.isCurrent ? 'bg-sunrise' : 'bg-shonar'}`} style={{ width: `${pct}%` }} />
           </div>
           <p className={`mt-1 text-xs ${b.isCurrent ? 'text-white/75' : 'text-ink/50'}`}>{Math.max(b.seats - b.admitted, 0)} seats left</p>
-        </div>
+        </div>}
       </div>
 
       <div className="grid grid-cols-2 divide-x divide-y divide-ink/5 border-t border-ink/10 text-center sm:grid-cols-4 sm:divide-y-0">
-        {[['Registrations', b.registrations], ['Admitted (paid)', b.admitted], ['In learning portal', b.enrolled], ['Certificates', b.certificates]].map(([label, n]) => (
+        {(ctx.builtin
+          ? [['Registrations', b.registrations], ['Admitted (paid)', b.admitted], ['In learning portal', b.enrolled], ['Certificates', b.certificates]]
+          : [['Students', b.enrolled], ['Certificates', b.certificates]]
+        ).map(([label, n]) => (
           <div key={label as string} className="p-3">
             <p className="text-xl font-bold">{n}</p>
             <p className="text-xs text-ink/60">{label}</p>
@@ -199,13 +220,13 @@ function BatchCard({ batch: b, busy, editing, onEdit, run, onSaved }: {
             type="button"
             className="brand-button-green px-4 py-2 text-sm"
             disabled={busy}
-            onClick={() => window.confirm(`Make batch ${b.batchNo} (${fmtDate(b.startDate)}) the current batch?\n\nNew registrations will go to this batch and the website will show its date and seats.`) &&
+            onClick={() => window.confirm(`Make batch ${b.batchNo} (${fmtDate(b.startDate)}) the current batch of “${ctx.title}”?\n\n${ctx.builtin ? 'New registrations will go to this batch and the website will show its date and seats.' : 'Students who buy this course online will join this batch.'}`) &&
               run(() => staffApi(`/api/free-course/admin/batches/${b.id}/current`, { method: 'POST' }), `Batch ${b.batchNo} is now the current batch.`)}
           >
             <Star className="h-4 w-4" aria-hidden="true" /> Make current
           </button>
         )}
-        {!b.isCurrent && b.registrations === 0 && b.enrolled === 0 && (
+        {!b.isCurrent && b.registrations === 0 && b.enrolled === 0 && b.certificates === 0 && (
           <button
             type="button"
             className="brand-button-secondary px-4 py-2 text-sm hover:border-red-300 hover:text-red-700"
@@ -298,11 +319,11 @@ function EditBatch({ batch: b, busy, run, onSaved }: { batch: Batch; busy: boole
   );
 }
 
-function CreateBatch({ batches, busy, run }: { batches: Batch[]; busy: boolean; run: RunFn }) {
+function CreateBatch({ ctx, batches, busy, run }: { ctx: Ctx; batches: Batch[]; busy: boolean; run: RunFn }) {
   const suggestedNo = useMemo(() => nextBatchNo(batches), [batches]);
   const empty = (): Form => ({
     startDate: '', endDate: '', seats: String(batches.find((b) => b.isCurrent)?.seats ?? 24), batchNo: '',
-    classTime: 'সকাল ১০টা – দুপুর ১২টা', orientationTime: 'সকাল ১০টায়', admissionOpen: true, makeCurrent: false,
+    classTime: 'সকাল ১০টা – দুপুর ১২টা', orientationTime: 'সকাল ১০টায়', admissionOpen: true, makeCurrent: false, code: '',
   });
   const [form, setForm] = useState<Form>(empty);
   const no = form.batchNo || suggestedNo;
@@ -313,13 +334,14 @@ function CreateBatch({ batches, busy, run }: { batches: Batch[]; busy: boolean; 
       () => staffApi('/api/free-course/admin/batches', {
         method: 'POST',
         body: {
+          courseId: ctx.courseId, code: form.code?.trim() || undefined,
           startDate: form.startDate, endDate: form.endDate || null, seats: Number(form.seats), batchNo: no,
           classTime: form.classTime, orientationTime: form.orientationTime, admissionOpen: form.admissionOpen, makeCurrent: form.makeCurrent,
         },
       }),
       form.makeCurrent
-        ? `Batch ${no} created and is now the current batch — new registrations go there.`
-        : `Batch ${no} created. Click “Make current” on it when you want new registrations to go there.`
+        ? `Batch ${no} created for “${ctx.title}” and is now its current batch.`
+        : `Batch ${no} created for “${ctx.title}”. Click “Make current” on it when new students should go there.`
     );
     if (ok) setForm(empty());
   };
@@ -327,15 +349,20 @@ function CreateBatch({ batches, busy, run }: { batches: Batch[]; busy: boolean; 
   return (
     <form onSubmit={submit} className="space-y-5 rounded-[1.75rem] border border-ink/10 bg-white p-6 xl:sticky xl:top-8">
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-bold"><CalendarPlus className="h-5 w-5 text-shonar" aria-hidden="true" /> New batch</h2>
-        <p className="mt-1 text-sm text-ink/60">Set up the next batch. Students see its date, time and seats on the website once it is the current batch.</p>
+        <h2 className="flex items-center gap-2 text-lg font-bold"><CalendarPlus className="h-5 w-5 text-shonar" aria-hidden="true" /> New batch for {ctx.title}</h2>
+        <p className="mt-1 text-sm text-ink/60">{ctx.builtin ? 'Set up the next batch. Students see its date, time and seats on the website once it is the current batch.' : 'Students you add and online buyers are placed in a batch of this course.'}</p>
       </div>
       <Fields form={{ ...form, batchNo: no }} set={(p) => setForm((f) => ({ ...f, ...p }))} idPrefix="new" />
+      <div>
+        <label className="mb-1.5 block text-sm font-semibold" htmlFor="new-code">Batch name (optional)</label>
+        <input id="new-code" className="form-field py-2.5" maxLength={20} value={form.code ?? ''} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))} placeholder={form.startDate || 'e.g. GD-JAN27'} />
+        <p className="mt-1 text-xs text-ink/60">Leave empty to use the start date. Names are unique across all courses and cannot be changed later.</p>
+      </div>
       <label className="flex items-start gap-2 rounded-2xl bg-mint/60 p-3 text-sm">
         <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--brand-green)]" checked={form.makeCurrent} onChange={(e) => setForm((f) => ({ ...f, makeCurrent: e.target.checked }))} />
         <span>
           <span className="font-semibold">Make it the current batch now</span>
-          <span className="block text-ink/60">New registrations go to it and the website shows it. Leave unticked to prepare it in advance.</span>
+          <span className="block text-ink/60">{ctx.builtin ? 'New registrations go to it and the website shows it.' : 'Online buyers of this course join it.'} {batches.some((b) => b.isCurrent) ? 'Leave unticked to prepare it in advance.' : 'This course has no current batch, so the new batch becomes current anyway.'}</span>
         </span>
       </label>
       <button type="submit" className="brand-button-green w-full" disabled={busy || !form.startDate || !form.seats}>

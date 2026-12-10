@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { verifyLink } from '../../app/lib/freeCourse';
 import { staffApi } from '../api';
+import { CoursePicker, useCourses, type QuizKind } from '../courses';
 
 type Module = {
   id: number;
   day_no: number;
   title_bn: string;
   title_en: string;
-  quiz_kind: 'daily' | 'final';
+  quiz_kind: QuizKind;
   quiz_questions: number;
   quiz_minutes: number;
   unlocked: boolean;
@@ -29,15 +30,18 @@ type AttemptCell = {
 };
 
 type StudentRow = {
-  registration_id: number;
-  reg_no: string;
+  registration_id: number | null;
+  reg_no: string | null;
   name: string;
   phone: string;
   admission_paid: boolean;
   certificate_paid: boolean;
   wants_certificate: boolean;
   enrollment_id: number | null;
-  status: 'active' | 'suspended' | 'completed' | null;
+  status: 'active' | 'suspended' | 'completed' | 'withdrawn' | null;
+  withdrawn_at: string | null;
+  withdrawn_by: string | null;
+  withdraw_reason: string | null;
   approved_at: string | null;
   student_id: number | null;
   has_pin: boolean | null;
@@ -52,7 +56,7 @@ type StudentRow = {
 };
 
 type Overview = {
-  course: { slug: string; title: string };
+  course: { id: number; slug: string; title: string; builtin: boolean; status: 'draft' | 'published' };
   batch: string;
   batches: string[];
   rules: { dailyQuizzes: number; finalExam: number };
@@ -89,7 +93,11 @@ function csvCell(v: unknown) {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
+/** How to name a student in messages: registration number if they have one, else their name. */
+const who = (s: StudentRow) => (s.reg_no ? `${s.reg_no} ${s.name}` : s.name);
+
+export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'students'; isAdmin?: boolean }) {
+  const { courses, course, slug, setSlug } = useCourses();
   const [data, setData] = useState<Overview | null>(null);
   const [batch, setBatch] = useState('');
   const [busy, setBusy] = useState(false);
@@ -104,10 +112,11 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
   );
 
   const load = useCallback(async () => {
+    if (!slug) return;
     setBusy(true);
     setError('');
     try {
-      const out: Overview = await call(`/overview${batch ? `?batch=${encodeURIComponent(batch)}` : ''}`);
+      const out: Overview = await call(`/overview?course=${encodeURIComponent(slug)}${batch ? `&batch=${encodeURIComponent(batch)}` : ''}`);
       setData(out);
       setDrafts(
         Object.fromEntries(
@@ -119,11 +128,17 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
     } finally {
       setBusy(false);
     }
-  }, [call, batch]);
+  }, [call, batch, slug]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const pickCourse = (s: string) => {
+    setBatch('');
+    setData(null);
+    setSlug(s);
+  };
 
   const run = async (action: () => Promise<string | void>) => {
     setBusy(true);
@@ -141,7 +156,7 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
 
   const enroll = (ids: number[]) =>
     run(async () => {
-      const out = await call('/enroll', { method: 'POST', body: { registrationIds: ids } });
+      const out = await call('/enroll', { method: 'POST', body: { course: slug, registrationIds: ids } });
       const fresh: IssuedPin[] = out.enrolled.filter((e: { pin: string | null }) => e.pin).map((e: IssuedPin) => e);
       if (fresh.length) setPins((p) => [...fresh, ...p]);
       const errs = out.errors.map((e: { error: string }) => e.error).join('; ');
@@ -150,10 +165,10 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
 
   const resetPin = (s: StudentRow) =>
     run(async () => {
-      if (!window.confirm(`Give ${s.reg_no} ${s.name} a new PIN? The old PIN stops working and they are signed out.`)) return;
+      if (!window.confirm(`Give ${who(s)} a new PIN? The old PIN stops working and they are signed out.`)) return;
       const out = await call(`/students/${s.student_id}/pin`, { method: 'POST' });
-      setPins((p) => [{ name: out.name, phone: out.phone, regNo: s.reg_no, pin: out.pin }, ...p]);
-      return `New PIN for ${s.reg_no} is below.`;
+      setPins((p) => [{ name: out.name, phone: out.phone, regNo: s.reg_no ?? undefined, pin: out.pin }, ...p]);
+      return `New PIN for ${who(s)} is below.`;
     });
 
   const saveDay = (m: Module, override?: { unlocked: boolean; opens: string; closes: string }) =>
@@ -184,35 +199,81 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
 
   const resetAttempt = (s: StudentRow, m: Module, a: AttemptCell) =>
     run(async () => {
-      if (!window.confirm(`Delete ${s.reg_no} ${s.name}'s Day ${m.day_no} attempt (${a.submitted_at ? `${a.score}/${a.max_score}` : 'in progress'}) so they can take it again?`)) return;
+      if (!window.confirm(`Delete ${who(s)}'s Day ${m.day_no} attempt (${a.submitted_at ? `${a.score}/${a.max_score}` : 'in progress'}) so they can take it again?`)) return;
       await call(`/attempts/${a.id}`, { method: 'DELETE' });
-      return `Day ${m.day_no} attempt deleted for ${s.reg_no}; they can retake it while the quiz is open.`;
+      return `Day ${m.day_no} attempt deleted for ${who(s)}; they can retake it while the quiz is open.`;
     });
 
   const setStatus = (s: StudentRow, status: 'active' | 'suspended') =>
     run(async () => {
-      if (status === 'suspended' && !window.confirm(`Block ${s.reg_no} ${s.name} from the LMS?`)) return;
+      if (status === 'suspended' && !window.confirm(`Block ${who(s)} from the LMS?`)) return;
       await call(`/enrollments/${s.enrollment_id}/status`, { method: 'POST', body: { status } });
-      return `${s.reg_no} ${status === 'suspended' ? 'blocked' : 'reactivated'}.`;
+      return `${who(s)} ${status === 'suspended' ? 'blocked' : 'reactivated'}.`;
     });
+
+  const removeStudent = (s: StudentRow) =>
+    run(async () => {
+      if (!window.confirm(`Take ${s.name} out of this course? Their login stays (for other courses).`)) return;
+      await call(`/enrollments/${s.enrollment_id}`, { method: 'DELETE' });
+      return `${s.name} removed from the course.`;
+    });
+
+  const withdraw = (s: StudentRow) =>
+    run(async () => {
+      const reason = window.prompt(
+        `Withdraw ${who(s)} from “${data!.course.title}”?\n\nThey can no longer open this course and leave the class lists. Their marks, class work and any certificate are kept, and you can reinstate them later.\n\nReason (optional, staff only):`,
+        ''
+      );
+      if (reason === null) return;
+      await call(`/enrollments/${s.enrollment_id}/withdraw`, { method: 'POST', body: { reason } });
+      return `${who(s)} withdrawn from the course.`;
+    });
+
+  const reinstate = (s: StudentRow) =>
+    run(async () => {
+      if (!window.confirm(`Reinstate ${who(s)} in “${data!.course.title}”? They get access again with all their marks.`)) return;
+      await call(`/enrollments/${s.enrollment_id}/reinstate`, { method: 'POST' });
+      return `${who(s)} reinstated.`;
+    });
+
+  const [showWithdrawn, setShowWithdrawn] = useState(false);
+  const [newStudent, setNewStudent] = useState({ name: '', phone: '', batch: '', cashAmount: '' });
+  const addStudent = (e: FormEvent) => {
+    e.preventDefault();
+    if (!data) return;
+    const target = newStudent.batch.trim() || data.batch;
+    run(async () => {
+      const out = await call(`/courses/${data.course.id}/students`, {
+        method: 'POST',
+        body: { name: newStudent.name, phone: newStudent.phone, batch: target, ...(isAdmin && newStudent.cashAmount ? { cashAmount: Number(newStudent.cashAmount) } : {}) },
+      });
+      if (out.pin) setPins((p) => [{ name: out.name, phone: out.phone, pin: out.pin }, ...p]);
+      setNewStudent({ name: '', phone: '', batch: '', cashAmount: '' });
+      if (target !== data.batch) setBatch(target);
+      return out.pin
+        ? `${out.name} added to batch ${out.batch}. Their new PIN is below — send it now, it is shown only once.`
+        : `${out.name} added to batch ${out.batch}. They already have a login (same mobile + PIN as before).`;
+    });
+  };
 
   const approve = (s: StudentRow) =>
     run(async () => {
+      const label = who(s);
       const summary = `Quizzes ${s.marks.dailyScore}/${s.marks.dailyMax} (${s.marks.dailyScaled}/${data!.rules.dailyQuizzes}), final ${s.marks.finalScore ?? '—'} (${s.marks.finalScaled ?? '—'}/${data!.rules.finalExam})`;
       let holderName: string | undefined;
       let completedOn: string | undefined;
       if (s.certificate_paid && !s.certificate_no) {
         const isEnglish = /^[A-Za-z][A-Za-z .'-]+$/.test(s.name);
         const name = window.prompt(
-          `Approve completion for ${s.reg_no} (${s.name}).\n${summary}\n\nThis issues the certificate. Name to PRINT, in English letters (cannot be changed later):`,
+          `Approve completion for ${label}.\n${summary}\n\nThis issues the certificate. Name to PRINT, in English letters (cannot be changed later):`,
           isEnglish ? s.name : ''
         );
         if (!name?.trim()) return;
         holderName = name.trim();
-        const date = window.prompt('Course completion date (YYYY-MM-DD):', new Date().toISOString().slice(0, 10));
+        const date = window.prompt('Course completion date (YYYY-MM-DD):', new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10));
         if (!date) return;
         completedOn = date;
-      } else if (!window.confirm(`Approve completion for ${s.reg_no} (${s.name})?\n${summary}${s.certificate_no ? '' : '\n\nCertificate fee is not paid, so no certificate will be issued yet.'}`)) {
+      } else if (!window.confirm(`Approve completion for ${label}?\n${summary}${s.certificate_no || !data!.course.builtin ? '' : '\n\nCertificate fee is not paid, so no certificate will be issued yet.'}`)) {
         return;
       }
       const out = await call(`/enrollments/${s.enrollment_id}/approve`, { method: 'POST', body: { holderName, completedOn } });
@@ -222,10 +283,11 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
 
   const downloadCsv = () => {
     if (!data) return;
-    const dayCols = data.modules.map((m) => `day${m.day_no}${m.quiz_kind === 'final' ? '_final' : ''}`);
+    const quizDays = data.modules.filter((m) => m.quiz_kind !== 'none');
+    const dayCols = quizDays.map((m) => `day${m.day_no}${m.quiz_kind === 'final' ? '_final' : ''}`);
     const lines = [['reg_no', 'name', 'phone', 'status', ...dayCols, `quizzes_out_of_${data.rules.dailyQuizzes}`, `final_out_of_${data.rules.finalExam}`, 'approved', 'certificate_no'].join(',')];
     for (const s of data.students) {
-      const cells = data.modules.map((m) => {
+      const cells = quizDays.map((m) => {
         const a = s.attempts[m.id];
         return a?.submitted_at ? `${a.score}/${a.max_score}` : '';
       });
@@ -238,16 +300,20 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
     const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `lms_results_${data.batch}.csv`;
+    a.download = `lms_results_${data.course.slug}_${data.batch}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
 
-  const notEnrolled = useMemo(() => data?.students.filter((s) => !s.enrollment_id && s.admission_paid) ?? [], [data]);
+  const notEnrolled = useMemo(() => (data?.course.builtin ? data.students.filter((s) => !s.enrollment_id && s.admission_paid && s.registration_id) : []), [data]);
+  const builtin = data?.course.builtin !== false;
+  const withdrawnCount = data?.students.filter((s) => s.status === 'withdrawn').length ?? 0;
+  const listed = data ? data.students.filter((s) => showWithdrawn || s.status !== 'withdrawn') : [];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
+        <CoursePicker courses={courses} slug={slug} onChange={pickCourse} />
         <label className="flex items-center gap-2 text-sm font-semibold">
           Batch
           <select className="form-field w-auto py-2" value={batch || data?.batch || ''} onChange={(e) => setBatch(e.target.value)}>
@@ -262,6 +328,9 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
         {view === 'schedule' && <span className="text-sm text-ink/60">Slides & class materials appear for students as soon as a day is open.</span>}
         {busy && <span className="text-sm text-ink/60">Working…</span>}
       </div>
+      {course?.status === 'draft' && (
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">“{course.title}” is a draft: students cannot see it yet. Publish it on the Courses page when it is ready.</p>
+      )}
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {notice && <div role="status" className="break-words rounded-xl border border-shonar/30 bg-mint p-3 text-sm text-ink">{notice}</div>}
@@ -322,19 +391,29 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
                           <span className="font-semibold">Day {m.day_no}</span>
                           <span className="block text-xs text-ink/60">{m.title_en}</span>
                         </td>
-                        <td className="p-2 text-xs">{m.quiz_kind === 'final' ? 'Final exam' : 'Daily'} · {m.quiz_questions} MCQ · {m.quiz_minutes} min</td>
+                        <td className="p-2 text-xs">{m.quiz_kind === 'none' ? <span className="text-ink/50">No quiz</span> : `${m.quiz_kind === 'final' ? 'Final exam' : 'Daily'} · ${m.quiz_questions} MCQ · ${m.quiz_minutes} min`}</td>
                         <td className="p-2">
                           <input type="checkbox" className="h-5 w-5 accent-[var(--brand-green)]" checked={d.unlocked} onChange={(e) => set({ unlocked: e.target.checked })} aria-label={`Day ${m.day_no} open`} />
                         </td>
-                        <td className="p-2"><input type="datetime-local" className="form-field py-1.5 text-xs" value={d.opens} onChange={(e) => set({ opens: e.target.value })} /></td>
-                        <td className="p-2"><input type="datetime-local" className="form-field py-1.5 text-xs" value={d.closes} onChange={(e) => set({ closes: e.target.value })} /></td>
+                        {m.quiz_kind === 'none' ? (
+                          <td className="p-2 text-xs text-ink/40" colSpan={2}>—</td>
+                        ) : (
+                          <>
+                            <td className="p-2"><input type="datetime-local" className="form-field py-1.5 text-xs" value={d.opens} onChange={(e) => set({ opens: e.target.value })} /></td>
+                            <td className="p-2"><input type="datetime-local" className="form-field py-1.5 text-xs" value={d.closes} onChange={(e) => set({ closes: e.target.value })} /></td>
+                          </>
+                        )}
                         <td className="p-2">
                           <div className="flex flex-wrap gap-1.5">
                             <button type="button" className="brand-button-green px-3 py-1.5 text-xs" onClick={() => saveDay(m)} disabled={busy}>Save</button>
-                            <button type="button" className="brand-button-secondary px-3 py-1.5 text-xs" onClick={() => openNow(m, m.quiz_kind === 'final' ? 3 : 24)} disabled={busy}>
-                              Open quiz now ({m.quiz_kind === 'final' ? '3 h' : '24 h'})
-                            </button>
-                            <button type="button" className="brand-button-secondary px-3 py-1.5 text-xs" onClick={() => closeNow(m)} disabled={busy || !d.opens}>Close quiz now</button>
+                            {m.quiz_kind !== 'none' && (
+                              <>
+                                <button type="button" className="brand-button-secondary px-3 py-1.5 text-xs" onClick={() => openNow(m, m.quiz_kind === 'final' ? 3 : 24)} disabled={busy}>
+                                  Open quiz now ({m.quiz_kind === 'final' ? '3 h' : '24 h'})
+                                </button>
+                                <button type="button" className="brand-button-secondary px-3 py-1.5 text-xs" onClick={() => closeNow(m)} disabled={busy || !d.opens}>Close quiz now</button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -350,15 +429,50 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
           {view === 'students' && (
           <section>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-lg font-bold">Students ({data.students.length})</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="text-lg font-bold">Students ({data.students.length - withdrawnCount})</h3>
+                {withdrawnCount > 0 && (
+                  <label className="flex items-center gap-2 text-sm text-ink/70">
+                    <input type="checkbox" className="h-4 w-4 accent-[var(--brand-green)]" checked={showWithdrawn} onChange={(e) => setShowWithdrawn(e.target.checked)} />
+                    Show withdrawn ({withdrawnCount})
+                  </label>
+                )}
+              </div>
               {notEnrolled.length > 0 && (
                 <button type="button" className="brand-button-green px-4 py-2 text-sm" disabled={busy} onClick={() => enroll(notEnrolled.map((s) => s.registration_id))}>
                   Enroll all admitted ({notEnrolled.length}) & create PINs
                 </button>
               )}
             </div>
+            {!builtin && (
+              <form onSubmit={addStudent} className={`mb-4 grid gap-3 rounded-2xl border border-ink/10 bg-cream/60 p-4 md:items-end ${isAdmin ? 'md:grid-cols-[1.2fr_1fr_0.8fr_0.7fr_auto]' : 'md:grid-cols-[1.2fr_1fr_0.8fr_auto]'}`}>
+                <label className="block text-sm font-semibold">
+                  Student name
+                  <input className="form-field mt-1 py-2" value={newStudent.name} maxLength={100} onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })} required />
+                </label>
+                <label className="block text-sm font-semibold">
+                  Mobile (login)
+                  <input className="form-field mt-1 py-2" inputMode="tel" placeholder="01XXXXXXXXX" value={newStudent.phone} maxLength={14} onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })} required />
+                </label>
+                <label className="block text-sm font-semibold">
+                  Batch
+                  <select className="form-field mt-1 py-2" value={newStudent.batch || data.batch} onChange={(e) => setNewStudent({ ...newStudent, batch: e.target.value })} required>
+                    {!data.batches.length && <option value="">No batches — create one first</option>}
+                    {data.batches.map((b) => <option key={b} value={b}>{b}</option>)}
+                  </select>
+                </label>
+                {isAdmin && (
+                  <label className="block text-sm font-semibold">
+                    Cash received ৳
+                    <input className="form-field mt-1 py-2" type="number" min={0} step="1" placeholder="0" value={newStudent.cashAmount} onChange={(e) => setNewStudent({ ...newStudent, cashAmount: e.target.value })} />
+                  </label>
+                )}
+                <button type="submit" className="brand-button-green px-5 py-2.5" disabled={busy || !data.batches.length}>Add & create PIN</button>
+                <p className={`text-xs text-ink/60 ${isAdmin ? 'md:col-span-5' : 'md:col-span-4'}`}>Batches come from this course only (create more on the Batches page). Students of this course log in at /learn/ with their mobile number and PIN. Someone who already has a login (e.g. from the free course) keeps the same PIN and sees both courses.</p>
+              </form>
+            )}
             <p className="mb-3 text-sm text-ink/70">
-              Only students whose admission fee is paid are listed. Each day shows the quiz score (click to allow a retake), “⚠ n” = times they left the quiz tab, and the small bar = class work ticked (slides, lab steps, practice tasks).
+              {builtin ? 'Only students whose admission fee is paid are listed. ' : ''} Each day shows the quiz score (click to allow a retake), “⚠ n” = times they left the quiz tab, and the small bar = class work ticked (slides, lab steps, practice tasks).
             </p>
             <div className="max-h-[70vh] overflow-auto rounded-xl border border-ink/10">
               <table className="w-full min-w-[960px] text-sm">
@@ -367,7 +481,7 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
                     <th className="p-2">Student</th>
                     <th className="p-2">LMS</th>
                     {data.modules.map((m) => (
-                      <th key={m.id} className="p-2 text-center">D{m.day_no}{m.quiz_kind === 'final' ? ' (F)' : ''}</th>
+                      <th key={m.id} className="p-2 text-center" title={m.quiz_kind === 'none' ? 'No quiz this day' : undefined}>D{m.day_no}{m.quiz_kind === 'final' ? ' (F)' : ''}</th>
                     ))}
                     <th className="p-2 text-center">Quiz /{data.rules.dailyQuizzes}</th>
                     <th className="p-2 text-center">Final /{data.rules.finalExam}</th>
@@ -376,15 +490,21 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.students.map((s) => (
-                    <tr key={s.registration_id} className="border-t border-ink/10 odd:bg-white even:bg-cream align-top">
+                  {listed.map((s) => (
+                    <tr key={s.enrollment_id ?? `r${s.registration_id}`} className={`border-t border-ink/10 align-top ${s.status === 'withdrawn' ? 'bg-ink/5 text-ink/55' : 'odd:bg-white even:bg-cream'}`}>
                       <td className="p-2">
-                        <span className="font-semibold">{s.reg_no}</span> {s.name}
+                        {s.reg_no && <span className="font-semibold">{s.reg_no} </span>}{s.name}
                         <span className="block text-xs text-ink/60">{s.phone}</span>
                       </td>
                       <td className="p-2 text-xs">
                         {!s.enrollment_id ? (
                           <span className="text-ink/50">Not enrolled</span>
+                        ) : s.status === 'withdrawn' ? (
+                          <>
+                            <span className="font-semibold text-red-700">Withdrawn</span>
+                            <span className="block">{fmt(s.withdrawn_at)}{s.withdrawn_by ? ` by ${s.withdrawn_by}` : ''}</span>
+                            {s.withdraw_reason && <span className="block italic">“{s.withdraw_reason}”</span>}
+                          </>
                         ) : (
                           <>
                             <span className={s.status === 'suspended' ? 'font-semibold text-red-700' : 'font-semibold text-shonar'}>{s.status}</span>
@@ -426,16 +546,27 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
                             {s.certificate_no}
                           </a>
                         ) : (
-                          <span className="block text-ink/50">{s.certificate_paid ? 'Cert fee paid' : 'Cert fee not paid'}</span>
+                          <span className="block text-ink/50">{!builtin ? 'Certificate on approval (in course fee)' : s.certificate_paid ? 'Cert fee paid' : 'Cert fee not paid'}</span>
                         )}
                       </td>
                       <td className="p-2">
                         <div className="flex flex-col items-stretch gap-1.5">
-                          {!s.enrollment_id && s.admission_paid && (
-                            <button type="button" className="brand-button-green px-3 py-1 text-xs" onClick={() => enroll([s.registration_id])} disabled={busy}>Enroll</button>
+                          {!s.enrollment_id && s.admission_paid && s.registration_id && (
+                            <button type="button" className="brand-button-green px-3 py-1 text-xs" onClick={() => enroll([s.registration_id!])} disabled={busy}>Enroll</button>
                           )}
                           {s.student_id && (
                             <button type="button" className="brand-button-secondary px-3 py-1 text-xs" onClick={() => resetPin(s)} disabled={busy}>New PIN</button>
+                          )}
+                          {s.status === 'withdrawn' ? (
+                            isAdmin ? (
+                              <button type="button" className="brand-button-green px-3 py-1 text-xs" onClick={() => reinstate(s)} disabled={busy}>Reinstate</button>
+                            ) : (
+                              <span className="text-xs">Only an admin can reinstate</span>
+                            )
+                          ) : (
+                          <>
+                          {isAdmin && !builtin && s.enrollment_id && !Object.keys(s.attempts).length && (
+                            <button type="button" className="brand-button-secondary px-3 py-1 text-xs text-red-700" onClick={() => removeStudent(s)} disabled={busy}>Remove</button>
                           )}
                           {s.enrollment_id && s.status !== 'suspended' && (!s.approved_at || (s.certificate_paid && !s.certificate_no)) && (
                             <button type="button" className="brand-button-primary px-3 py-1 text-xs" onClick={() => approve(s)} disabled={busy}>
@@ -447,12 +578,17 @@ export function LmsAdmin({ view }: { view: 'schedule' | 'students' }) {
                               {s.status === 'suspended' ? 'Unblock' : 'Block'}
                             </button>
                           )}
+                          {isAdmin && s.enrollment_id && (
+                            <button type="button" className="brand-button-secondary px-3 py-1 text-xs text-red-700" onClick={() => withdraw(s)} disabled={busy}>Withdraw</button>
+                          )}
+                          </>
+                          )}
                         </div>
                       </td>
                     </tr>
                   ))}
-                  {!data.students.length && (
-                    <tr><td colSpan={data.modules.length + 6} className="p-4 text-center text-ink/60">No admitted students in this batch yet.</td></tr>
+                  {!listed.length && (
+                    <tr><td colSpan={data.modules.length + 6} className="p-4 text-center text-ink/60">{builtin ? 'No admitted students in this batch yet.' : 'No students in this batch yet — add them above.'}</td></tr>
                   )}
                 </tbody>
               </table>
