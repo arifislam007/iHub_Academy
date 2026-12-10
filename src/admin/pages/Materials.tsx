@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BookOpenCheck, CheckCircle2, ClipboardCheck, ClipboardList, FlaskConical, Lightbulb, ListChecks, Presentation, RefreshCw, Upload, Users,
+  BookOpenCheck, CheckCircle2, PlayCircle, ClipboardCheck, ClipboardList, FlaskConical, Lightbulb, ListChecks, Presentation, RefreshCw, Upload, Users,
 } from 'lucide-react';
 import { apiBase } from '../../app/lib/freeCourse';
 import { staffApi } from '../api';
@@ -8,6 +8,7 @@ import { GuidePanel, PracticePanel, SlideViewer } from '../../lms/DayView';
 import type { DayDetail } from '../../lms/api';
 import { DayIcon } from '../../lms/ui';
 import { MaterialUploads, type SlidesSource, type StaffResource } from './MaterialUploads';
+import { MaterialVideos, type StaffVideo } from './MaterialVideos';
 
 type ModuleRow = {
   id: number;
@@ -35,6 +36,7 @@ type Material = {
   guide: Guide | null;
   practice: NonNullable<DayDetail['practice']> | null;
   resources: StaffResource[];
+  videos: StaffVideo[];
   slidesSource: SlidesSource;
   slidesVersion: string;
 };
@@ -43,6 +45,7 @@ type ClassProgress = {
   batch: string;
   unlocked: boolean;
   total: number;
+  videoIds: number[];
   students: {
     enrollmentId: number;
     regNo: string | null;
@@ -54,7 +57,7 @@ type ClassProgress = {
   }[];
 };
 
-type Tab = 'slides' | 'guide' | 'practice' | 'trainer' | 'progress' | 'uploads';
+type Tab = 'slides' | 'videos' | 'guide' | 'practice' | 'trainer' | 'progress' | 'uploads';
 
 export function Materials() {
   const [modules, setModules] = useState<ModuleRow[]>([]);
@@ -89,6 +92,7 @@ export function Materials() {
 
   const tabs: { id: Tab; label: string; icon: JSX.Element; hidden?: boolean }[] = [
     { id: 'slides', label: 'Slides', icon: <Presentation className="h-5 w-5" />, hidden: !material?.slides },
+    { id: 'videos', label: `Videos${material?.videos.length ? ` (${material.videos.length})` : ''}`, icon: <PlayCircle className="h-5 w-5" /> },
     { id: 'guide', label: 'Guided lab', icon: <FlaskConical className="h-5 w-5" />, hidden: !material?.guide },
     { id: 'practice', label: 'Practice', icon: <ClipboardList className="h-5 w-5" />, hidden: !material?.practice },
     { id: 'trainer', label: 'Trainer notes', icon: <Lightbulb className="h-5 w-5" />, hidden: !material?.guide?.trainer },
@@ -146,6 +150,7 @@ export function Materials() {
               <span className="pill bg-mint text-shonar">{material.slides} slides</span>
               <span className="pill bg-mint text-shonar">{material.guide?.labs.length ?? 0} labs</span>
               <span className="pill bg-mint text-shonar">{material.practice?.tasks.length ?? 0} practice tasks</span>
+              {material.videos.length > 0 && <span className="pill bg-mint text-shonar">{material.videos.length} video{material.videos.length === 1 ? '' : 's'}</span>}
               {material.resources.length > 0 && <span className="pill bg-mint text-shonar">{material.resources.length} file{material.resources.length === 1 ? "" : "s"}</span>}
               {material.slidesSource.type === 'uploaded' && <span className="pill bg-sunrise/30 text-ink">Slides updated</span>}
               <span className="pill bg-sunrise/30 text-ink">{material.quizKind === 'final' ? 'Final exam' : 'Quiz'}: {material.quizQuestions} MCQ · {material.quizMinutes} min</span>
@@ -174,6 +179,9 @@ export function Materials() {
                 <SlideViewer key={`${material.id}-${material.slidesVersion}-${version}`} total={material.slides} url={(n) => `${apiBase}/api/lms/admin/materials/${material.id}/slides/${n}?v=${material.slidesVersion}`} />
                 <p className="mt-3 text-sm text-ink/60">Tip: use the full-screen button (top right of the slide) and the ← → keys to present in class.</p>
               </>
+            )}
+            {tab === 'videos' && (
+              <MaterialVideos moduleId={material.id} day={material.day} videos={material.videos} onChanged={() => loadMaterial(material.id, true)} />
             )}
             {tab === 'guide' && material.guide && <GuidePanel guide={material.guide} />}
             {tab === 'practice' && material.practice && <PracticePanel practice={material.practice} />}
@@ -310,6 +318,7 @@ function ClassProgressPanel({ material }: { material: Material }) {
               <th className="p-3">Student</th>
               <th className="p-3 text-center">Overall</th>
               {material.slides > 0 && <th className="p-3 text-center">Slides</th>}
+              {(data?.videoIds.length ?? 0) > 0 && <th className="p-3 text-center">Videos</th>}
               {labs.map((l, i) => <th key={i} className="p-3 text-center">Lab {i + 1}</th>)}
               <th className="p-3 text-center">Practice tasks</th>
               <th className="p-3">Needs practice</th>
@@ -318,7 +327,8 @@ function ClassProgressPanel({ material }: { material: Material }) {
           </thead>
           <tbody>
             {data?.students.map((s) => {
-              const done = Object.keys(s.ticks).filter((k) => !k.startsWith('self')).length;
+              // Count only items that still exist (e.g. not ticks of a video that was removed or hidden)
+              const done = Object.keys(s.ticks).filter((k) => !k.startsWith('self') && (!k.startsWith('video') || data.videoIds.includes(Number(k.slice(5))))).length;
               const pct = data.total ? Math.round((done / data.total) * 100) : 0;
               const more = selfCheck.filter((_, i) => s.ticks[`self${i + 1}`] === 'more');
               return (
@@ -336,6 +346,10 @@ function ClassProgressPanel({ material }: { material: Material }) {
                   {material.slides > 0 && (
                     <td className="p-3 text-center">{s.ticks.slides ? <CheckCircle2 className="mx-auto h-5 w-5 text-shonar" aria-label="Viewed" /> : <span className="text-ink/30">—</span>}</td>
                   )}
+                  {data.videoIds.length > 0 && (() => {
+                    const n = data.videoIds.filter((vid) => s.ticks[`video${vid}`]).length;
+                    return <td className={`p-3 text-center font-semibold ${n === data.videoIds.length ? 'text-shonar' : n ? '' : 'text-ink/30'}`}>{n}/{data.videoIds.length}</td>;
+                  })()}
                   {labs.map((l, li) => {
                     const n = l.steps.filter((_, si) => s.ticks[`lab${li + 1}.${si + 1}`]).length;
                     return <td key={li} className={`p-3 text-center font-semibold ${n === l.steps.length ? 'text-shonar' : n ? '' : 'text-ink/30'}`}>{n}/{l.steps.length}</td>;

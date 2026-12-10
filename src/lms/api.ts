@@ -10,6 +10,8 @@ export type ModuleOverview = {
   titleEn: string;
   unlocked: boolean;
   slides: number;
+  /** YouTube videos students can watch in this day */
+  videos: number;
   progress: { done: number; total: number };
   quiz: {
     kind: 'daily' | 'final';
@@ -73,9 +75,12 @@ export type DayDetail = ModuleOverview & {
   } | null;
   ticks: Record<string, string>;
   resources: LmsResource[];
+  videoList: LmsVideo[];
   /** Changes when a trainer uploads new slides, so browsers fetch the new images */
   slidesVersion: string;
 };
+
+export type LmsVideo = { id: number; youtubeId: string; title: string; description: string; kind: 'lecture' | 'demo' | 'practice' | 'extra' };
 
 export type LmsResource = { id: number; title: string; fileName: string; size: number; ext: string; createdAt: string };
 

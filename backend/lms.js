@@ -162,6 +162,23 @@ CREATE TABLE IF NOT EXISTS lms_resources (
 );
 CREATE INDEX IF NOT EXISTS idx_lms_resources_module ON lms_resources(module_id);
 
+-- YouTube videos for a day (stored as the 11-character video ID, never as HTML)
+CREATE TABLE IF NOT EXISTS lms_videos (
+    id SERIAL PRIMARY KEY,
+    module_id INT NOT NULL REFERENCES lms_modules(id) ON DELETE CASCADE,
+    youtube_id VARCHAR(11) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description VARCHAR(500),
+    kind VARCHAR(12) NOT NULL DEFAULT 'lecture',
+    audience VARCHAR(10) NOT NULL DEFAULT 'students',
+    hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    position INT NOT NULL DEFAULT 0,
+    added_by VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lms_videos_module ON lms_videos(module_id, position);
+
 -- What a student has viewed/ticked in a day: 'slides', 'lab1.3' (guide step), 'task2', 'self4' (yes/more)
 CREATE TABLE IF NOT EXISTS lms_progress (
     enrollment_id INT NOT NULL REFERENCES lms_enrollments(id) ON DELETE CASCADE,
@@ -283,18 +300,94 @@ function slideCount(slug, day, claimed) {
  * Everything a student can tick in a day, and the values each item accepts.
  * Self-check answers (yes / needs practice) are saved but do not count towards completion.
  */
-export function progressItems(content, slides) {
+export function progressItems(content, slides, videoIds = []) {
   const items = new Map();
   if (slides > 0) items.set('slides', ['done']);
+  for (const id of videoIds) items.set(`video${id}`, ['done']);
   (content?.guide?.labs || []).forEach((lab, i) => lab.steps.forEach((_, j) => items.set(`lab${i + 1}.${j + 1}`, ['done'])));
   (content?.practice?.tasks || []).forEach((_, i) => items.set(`task${i + 1}`, ['done']));
   (content?.practice?.selfCheck || []).forEach((_, i) => items.set(`self${i + 1}`, ['yes', 'more']));
   return items;
 }
 
-export function progressTotal(content, slides) {
-  return [...progressItems(content, slides).keys()].filter((k) => !k.startsWith('self')).length;
+export function progressTotal(content, slides, videoIds = []) {
+  return [...progressItems(content, slides, videoIds).keys()].filter((k) => !k.startsWith('self')).length;
 }
+
+/** Ticked items that still count (ignores self-check answers and videos that were removed or hidden). */
+export function countDone(keys, items) {
+  let n = 0;
+  for (const k of keys) if (!k.startsWith('self') && items.has(k)) n += 1;
+  return n;
+}
+
+/** Videos students can see, per day: Map(moduleId -> [videoId, …]) */
+export async function studentVideoIds(db, moduleIds) {
+  const map = new Map(moduleIds.map((id) => [id, []]));
+  if (!moduleIds.length) return map;
+  const { rows } = await db.query(
+    `SELECT id, module_id FROM lms_videos WHERE module_id = ANY($1) AND audience = 'students' AND NOT hidden ORDER BY position, id`,
+    [moduleIds]
+  );
+  for (const r of rows) map.get(r.module_id)?.push(r.id);
+  return map;
+}
+
+// ---------- YouTube ----------
+
+export const VIDEO_KINDS = ['lecture', 'demo', 'practice', 'extra'];
+
+/** Video ID from any common YouTube link (watch, youtu.be, shorts, live, embed, nocookie) or a bare ID. */
+export function youtubeId(input) {
+  const s = String(input || '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^(www\.|m\.|music\.)/, '');
+  let id = null;
+  if (host === 'youtu.be') id = url.pathname.split('/')[1];
+  else if (['youtube.com', 'youtube-nocookie.com'].includes(host)) {
+    id = url.searchParams.get('v');
+    const m = url.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/?#]+)/);
+    if (!id && m) id = m[1];
+  }
+  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+
+/**
+ * Title/channel from YouTube's public oEmbed (no API key). Returns null when YouTube cannot be
+ * reached; throws when YouTube says the video is private, removed or not embeddable.
+ */
+async function youtubeInfo(id) {
+  let res;
+  try {
+    res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`, {
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch {
+    return null;
+  }
+  if (res.status === 401 || res.status === 403) {
+    throw new HttpError(400, 'This video cannot be played inside the portal (it is private or embedding is turned off). On YouTube set it to Unlisted or Public and allow embedding.');
+  }
+  if (res.status === 404 || res.status === 400) throw new HttpError(400, 'YouTube could not find this video. Check the link.');
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  return data ? { title: String(data.title || '').slice(0, 200), channel: String(data.author_name || '').slice(0, 100) } : null;
+}
+
+const publicVideo = (v, staff = false) => ({
+  id: v.id,
+  youtubeId: v.youtube_id,
+  title: v.title,
+  description: v.description || '',
+  kind: v.kind,
+  ...(staff ? { audience: v.audience, hidden: v.hidden, position: v.position, addedBy: v.added_by, createdAt: v.created_at } : {}),
+});
 
 // ---------- content seeding ----------
 
@@ -489,12 +582,12 @@ async function enrollmentOverview(pool, enrollment) {
       ? pool.query('SELECT certificate_no, revoked FROM fc_certificates WHERE registration_id = $1', [enrollment.registration_id])
       : { rows: [] },
   ]);
-  const progress = await pool.query(
-    `SELECT module_id, COUNT(*)::int AS done FROM lms_progress
-      WHERE enrollment_id = $1 AND item_key NOT LIKE 'self%' GROUP BY module_id`,
-    [enrollment.id]
-  );
-  const doneByModule = new Map(progress.rows.map((r) => [r.module_id, r.done]));
+  const [progress, videos] = await Promise.all([
+    pool.query('SELECT module_id, item_key FROM lms_progress WHERE enrollment_id = $1', [enrollment.id]),
+    studentVideoIds(pool, mods.rows.map((m) => m.id)),
+  ]);
+  const keysByModule = new Map();
+  for (const r of progress.rows) (keysByModule.get(r.module_id) || keysByModule.set(r.module_id, []).get(r.module_id)).push(r.item_key);
   const byModule = new Map(attempts.rows.map((a) => [a.module_id, a]));
   const now = new Date();
   let dailyScore = 0;
@@ -518,7 +611,11 @@ async function enrollmentOverview(pool, enrollment) {
       titleEn: m.title_en,
       unlocked: Boolean(m.unlocked),
       slides: m.slide_count,
-      progress: { done: doneByModule.get(m.id) || 0, total: progressTotal(m.content, m.slide_count) },
+      videos: videos.get(m.id)?.length || 0,
+      progress: (() => {
+        const items = progressItems(m.content, m.slide_count, videos.get(m.id));
+        return { done: countDone(keysByModule.get(m.id) || [], items), total: progressTotal(m.content, m.slide_count, videos.get(m.id)) };
+      })(),
       quiz: {
         kind: m.quiz_kind,
         questions: m.quiz_questions,
@@ -790,10 +887,11 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   app.get('/api/lms/enrollments/:id/modules/:moduleId', requireStudent, wrap(async (req, res) => {
     const e = await loadEnrollment(req.student.id, Number(req.params.id));
     const m = await loadOpenModule(e, Number(req.params.moduleId));
-    const [overview, progress, files] = await Promise.all([
+    const [overview, progress, files, videos] = await Promise.all([
       enrollmentOverview(pool, e),
       pool.query('SELECT item_key, value FROM lms_progress WHERE enrollment_id = $1 AND module_id = $2', [e.id, m.id]),
       pool.query(`SELECT * FROM lms_resources WHERE module_id = $1 AND audience = 'students' ORDER BY created_at`, [m.id]),
+      pool.query(`SELECT * FROM lms_videos WHERE module_id = $1 AND audience = 'students' AND NOT hidden ORDER BY position, id`, [m.id]),
     ]);
     const summary = overview.modules.find((x) => x.id === m.id);
     res.json({
@@ -803,6 +901,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       practice: m.content?.practice ?? null,
       ticks: Object.fromEntries(progress.rows.map((r) => [r.item_key, r.value])),
       slidesVersion: m.slides_dir ? m.slides_dir.split('-').pop() : 'original',
+      videoList: videos.rows.map((v) => publicVideo(v)),
       resources: files.rows.map(({ uploaded_by, ...r }) => publicResource(r)), // eslint-disable-line no-unused-vars
     });
   }));
@@ -836,7 +935,9 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     const m = await loadOpenModule(e, Number(req.params.moduleId));
     const key = String(req.body?.key ?? '');
     const value = req.body?.value ?? null;
-    const allowed = progressItems(m.content, m.slide_count).get(key);
+    const vids = (await studentVideoIds(pool, [m.id])).get(m.id);
+    const items = progressItems(m.content, m.slide_count, vids);
+    const allowed = items.get(key);
     if (!allowed) throw new HttpError(400, 'Unknown item');
     if (value === null) {
       await pool.query('DELETE FROM lms_progress WHERE enrollment_id = $1 AND module_id = $2 AND item_key = $3', [e.id, m.id, key]);
@@ -848,11 +949,8 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
         [e.id, m.id, key, value]
       );
     }
-    const { rows } = await pool.query(
-      `SELECT COUNT(*)::int AS done FROM lms_progress WHERE enrollment_id = $1 AND module_id = $2 AND item_key NOT LIKE 'self%'`,
-      [e.id, m.id]
-    );
-    res.json({ done: rows[0].done, total: progressTotal(m.content, m.slide_count) });
+    const { rows } = await pool.query('SELECT item_key FROM lms_progress WHERE enrollment_id = $1 AND module_id = $2', [e.id, m.id]);
+    res.json({ done: countDone(rows.map((r) => r.item_key), items), total: progressTotal(m.content, m.slide_count, vids) });
   }));
 
   // ---------- student: quizzes ----------
@@ -988,15 +1086,23 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       ),
       pool.query('SELECT code AS batch FROM fc_batches UNION SELECT DISTINCT batch FROM fc_registrations ORDER BY batch DESC'),
     ]);
-    const prog = await pool.query(
-      `SELECT p.enrollment_id, p.module_id, COUNT(*)::int AS done FROM lms_progress p
-         JOIN lms_enrollments e ON e.id = p.enrollment_id
-        WHERE e.course_id = $1 AND e.batch = $2 AND p.item_key NOT LIKE 'self%'
-        GROUP BY 1, 2`,
-      [course.id, batch]
-    );
+    const [prog, overviewVideos] = await Promise.all([
+      pool.query(
+        `SELECT p.enrollment_id, p.module_id, p.item_key FROM lms_progress p
+           JOIN lms_enrollments e ON e.id = p.enrollment_id
+          WHERE e.course_id = $1 AND e.batch = $2`,
+        [course.id, batch]
+      ),
+      studentVideoIds(pool, modules.rows.map((m) => m.id)),
+    ]);
+    const itemsByModule = new Map(modules.rows.map((m) => [m.id, progressItems(m.content, m.slide_count, overviewVideos.get(m.id))]));
     const progressByEnrollment = {};
-    for (const r of prog.rows) (progressByEnrollment[r.enrollment_id] ||= {})[r.module_id] = r.done;
+    for (const r of prog.rows) {
+      const items = itemsByModule.get(r.module_id);
+      if (!items || r.item_key.startsWith('self') || !items.has(r.item_key)) continue;
+      const row = (progressByEnrollment[r.enrollment_id] ||= {});
+      row[r.module_id] = (row[r.module_id] || 0) + 1;
+    }
 
     const byEnrollment = {};
     for (const a of attempts.rows) (byEnrollment[a.enrollment_id] ||= {})[a.module_id] = a;
@@ -1008,7 +1114,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       batch,
       batches: batches.rows.map((r) => r.batch),
       rules: LMS_RULES.marks,
-      modules: modules.rows.map(({ content, ...m }) => ({ ...m, progress_total: progressTotal(content, m.slide_count) })),
+      modules: modules.rows.map(({ content, ...m }) => ({ ...m, progress_total: progressTotal(content, m.slide_count, overviewVideos.get(m.id)) })),
       students: students.rows.map((s) => {
         const att = byEnrollment[s.enrollment_id] || {};
         let dailyScore = 0;
@@ -1051,22 +1157,28 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       `SELECT id, day_no, title_bn, title_en, quiz_kind, slide_count, content FROM lms_modules WHERE course_id = $1 ORDER BY day_no`,
       [course.id]
     );
+    const vids = await studentVideoIds(pool, rows.map((m) => m.id));
     res.json({
       course: { slug: course.slug, title: course.title, titleBn: course.title_bn },
       modules: rows.map(({ content, ...m }) => ({
         ...m,
         labs: content?.guide?.labs?.length ?? 0,
         tasks: content?.practice?.tasks?.length ?? 0,
-        progress_total: progressTotal(content, m.slide_count),
+        videos: vids.get(m.id)?.length || 0,
+        progress_total: progressTotal(content, m.slide_count, vids.get(m.id)),
       })),
     });
   }));
 
   app.get(`${admin}/materials/:moduleId`, ...staff, wrap(async (req, res) => {
     const m = await staffModule(Number(req.params.moduleId));
-    const files = await pool.query('SELECT * FROM lms_resources WHERE module_id = $1 ORDER BY created_at', [m.id]);
+    const [files, videos] = await Promise.all([
+      pool.query('SELECT * FROM lms_resources WHERE module_id = $1 ORDER BY created_at', [m.id]),
+      pool.query('SELECT * FROM lms_videos WHERE module_id = $1 ORDER BY position, id', [m.id]),
+    ]);
     res.json({
       resources: files.rows.map(publicResource),
+      videos: videos.rows.map((v) => publicVideo(v, true)),
       slidesSource: m.slides_dir ? { type: 'uploaded', by: m.slides_uploaded_by, at: m.slides_uploaded_at } : { type: 'original' },
       slidesVersion: m.slides_dir ? m.slides_dir.split('-').pop() : 'original',
       id: m.id,
@@ -1201,6 +1313,103 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     res.json({ success: true });
   }));
 
+  // ----- YouTube videos (admin + trainer) -----
+
+  function readVideoFields(body, partial) {
+    const out = {};
+    if (!partial || body.title !== undefined) {
+      const t = String(body.title ?? '').replace(/\s+/g, ' ').trim();
+      if (t.length > 200) throw new HttpError(400, 'Title is too long (200 characters max).');
+      out.title = t;
+    }
+    if (body.description !== undefined) {
+      const d = String(body.description ?? '').replace(/[ \t]+/g, ' ').trim();
+      if (d.length > 500) throw new HttpError(400, 'Description is too long (500 characters max).');
+      out.description = d || null;
+    }
+    if (body.kind !== undefined) {
+      if (!VIDEO_KINDS.includes(body.kind)) throw new HttpError(400, 'Unknown video type.');
+      out.kind = body.kind;
+    }
+    if (body.audience !== undefined) {
+      if (!['students', 'staff'].includes(body.audience)) throw new HttpError(400, 'audience must be students or staff');
+      out.audience = body.audience;
+    }
+    if (body.hidden !== undefined) out.hidden = body.hidden === true;
+    return out;
+  }
+
+  // Check a link before saving: video ID, title and channel (for the preview)
+  app.post(`${admin}/videos/lookup`, ...staff, wrap(async (req, res) => {
+    const id = youtubeId(req.body?.url);
+    if (!id) throw new HttpError(400, 'This does not look like a YouTube link. Paste the link from the browser or the Share button.');
+    const info = await youtubeInfo(id);
+    res.json({ youtubeId: id, title: info?.title ?? '', channel: info?.channel ?? '', checked: Boolean(info) });
+  }));
+
+  app.post(`${admin}/materials/:moduleId/videos`, ...staff, wrap(async (req, res) => {
+    const m = await staffModule(Number(req.params.moduleId));
+    const id = youtubeId(req.body?.url);
+    if (!id) throw new HttpError(400, 'This does not look like a YouTube link.');
+    const f = readVideoFields(req.body ?? {}, false);
+    if (!f.title) {
+      const info = await youtubeInfo(id);
+      if (!info?.title) throw new HttpError(400, 'Enter a title for the video (YouTube could not be reached to fetch it).');
+      f.title = info.title;
+    } else {
+      await youtubeInfo(id); // still reject private / non-embeddable videos when YouTube can be reached
+    }
+    const { rows } = await pool.query(
+      `INSERT INTO lms_videos (module_id, youtube_id, title, description, kind, audience, hidden, position, added_by)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT COALESCE(MAX(position), 0) + 1 FROM lms_videos WHERE module_id = $1), $8)
+         RETURNING *`,
+      [m.id, id, f.title, f.description ?? null, f.kind ?? 'lecture', f.audience ?? 'students', f.hidden ?? false, req.staff?.name ?? null]
+    );
+    res.status(201).json({ video: publicVideo(rows[0], true) });
+  }));
+
+  app.patch(`${admin}/videos/:id`, ...staff, wrap(async (req, res) => {
+    const f = readVideoFields(req.body ?? {}, true);
+    if (f.title === '') throw new HttpError(400, 'Title cannot be empty.');
+    const cols = Object.keys(f);
+    if (!cols.length) throw new HttpError(400, 'Nothing to change.');
+    const { rows } = await pool.query(
+      `UPDATE lms_videos SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [Number(req.params.id), ...cols.map((c) => f[c])]
+    );
+    if (!rows[0]) throw new HttpError(404, 'Video not found');
+    res.json({ video: publicVideo(rows[0], true) });
+  }));
+
+  // New order: { ids: [videoId, …] } for one day
+  app.post(`${admin}/materials/:moduleId/videos/order`, ...staff, wrap(async (req, res) => {
+    const m = await staffModule(Number(req.params.moduleId));
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(Number).filter(Number.isInteger) : [];
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (let i = 0; i < ids.length; i += 1) {
+        await client.query('UPDATE lms_videos SET position = $3 WHERE id = $1 AND module_id = $2', [ids[i], m.id, i + 1]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+    const { rows } = await pool.query('SELECT * FROM lms_videos WHERE module_id = $1 ORDER BY position, id', [m.id]);
+    res.json({ videos: rows.map((v) => publicVideo(v, true)) });
+  }));
+
+  app.delete(`${admin}/videos/:id`, ...staff, wrap(async (req, res) => {
+    const { rows } = await pool.query('DELETE FROM lms_videos WHERE id = $1 RETURNING id, module_id', [Number(req.params.id)]);
+    if (!rows[0]) throw new HttpError(404, 'Video not found');
+    // Students' "watched" ticks for this video no longer count
+    await pool.query('DELETE FROM lms_progress WHERE module_id = $1 AND item_key = $2', [rows[0].module_id, `video${rows[0].id}`]);
+    res.json({ success: true });
+  }));
+
   // Who has done what in this day: ticks per student, plus their quiz result
   app.get(`${admin}/materials/:moduleId/progress`, ...staff, wrap(async (req, res) => {
     const m = await staffModule(Number(req.params.moduleId));
@@ -1230,7 +1439,8 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     res.json({
       batch,
       unlocked: Boolean(sched.rows[0]?.unlocked),
-      total: progressTotal(m.content, m.slide_count),
+      total: progressTotal(m.content, m.slide_count, (await studentVideoIds(pool, [m.id])).get(m.id)),
+      videoIds: (await studentVideoIds(pool, [m.id])).get(m.id),
       students: students.rows.map((s) => {
         const a = quiz.get(s.enrollment_id);
         return {

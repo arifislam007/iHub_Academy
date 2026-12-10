@@ -6,8 +6,9 @@ import {
 import { api, ApiError, bn, bnDateTime, resourceUrl, slideUrl, type DayDetail, type Me } from './api';
 import { StartDialog } from './Dashboard';
 import { DayIcon, pct, ProgressBar, Spinner } from './ui';
+import { thumbUrl, VIDEO_KINDS, YouTubePlayer } from './youtube';
 
-type Tab = 'slides' | 'guide' | 'practice' | 'files' | 'quiz';
+type Tab = 'slides' | 'videos' | 'guide' | 'practice' | 'files' | 'quiz';
 
 export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
   const enrollment = me.enrollments.find((e) => e.modules.some((m) => m.id === moduleId));
@@ -25,7 +26,7 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
     try {
       const d = await api<DayDetail>(`/enrollments/${enrollment.enrollmentId}/modules/${moduleId}`);
       setDay(d);
-      setTab((t) => (t === 'slides' && !d.slides ? 'guide' : t));
+      setTab((t) => (t === 'slides' && !d.slides ? (d.videoList?.length ? 'videos' : 'guide') : t));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'লোড করা যায়নি।');
     }
@@ -70,6 +71,10 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
 
   const tabs: { id: Tab; label: string; icon: JSX.Element; hidden?: boolean; badge?: string }[] = [
     { id: 'slides', label: 'স্লাইড', icon: <Presentation className="h-5 w-5" />, hidden: !day.slides, badge: day.ticks.slides ? '✓' : bn(day.slides) },
+    {
+      id: 'videos', label: 'ভিডিও', icon: <PlayCircle className="h-5 w-5" />, hidden: !day.videoList?.length,
+      badge: day.videoList?.length ? (day.videoList.every((v) => day.ticks[`video${v.id}`]) ? '✓' : bn(day.videoList.length)) : undefined,
+    },
     { id: 'guide', label: 'গাইডেড ল্যাব', icon: <FlaskConical className="h-5 w-5" />, hidden: !day.guide },
     { id: 'practice', label: 'অনুশীলন', icon: <ClipboardList className="h-5 w-5" />, hidden: !day.practice },
     { id: 'files', label: 'ফাইল', icon: <FolderDown className="h-5 w-5" />, hidden: !day.resources?.length, badge: day.resources?.length ? bn(day.resources.length) : undefined },
@@ -132,6 +137,7 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
           onFinished={() => !day.ticks.slides && tick('slides', 'done')}
         />
       )}
+      {tab === 'videos' && day.videoList?.length > 0 && <VideoPanel day={day} onTick={tick} />}
       {tab === 'guide' && day.guide && <GuidePanel guide={day.guide} ticks={day.ticks} onTick={tick} />}
       {tab === 'practice' && day.practice && <PracticePanel practice={day.practice} ticks={day.ticks} onTick={tick} />}
       {tab === 'files' && <FilesPanel day={day} />}
@@ -507,6 +513,104 @@ export function PracticePanel({ practice: p, ticks = {}, onTick }: { practice: P
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- videos
+
+function VideoPanel({ day, onTick }: { day: DayDetail; onTick: (key: string, value: string | null) => void }) {
+  const list = day.videoList;
+  const watched = (id: number) => Boolean(day.ticks[`video${id}`]);
+  const [currentId, setCurrentId] = useState(() => (list.find((v) => !watched(v.id)) ?? list[0]).id);
+  const [share, setShare] = useState(0);
+  const index = Math.max(0, list.findIndex((v) => v.id === currentId));
+  const v = list[index];
+  const isWatched = watched(v.id);
+  const doneCount = list.filter((x) => watched(x.id)).length;
+
+  const select = (id: number) => {
+    setCurrentId(id);
+    setShare(0);
+  };
+  const markWatched = () => {
+    if (!watched(v.id)) onTick(`video${v.id}`, 'done');
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
+      <section className="space-y-4">
+        <YouTubePlayer key={v.youtubeId + v.id} videoId={v.youtubeId} title={v.title} onWatched={markWatched} onProgress={setShare} />
+        <div className="rounded-3xl border border-ink/10 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="pill bg-mint text-shonar">{VIDEO_KINDS[v.kind]?.bn ?? v.kind}</span>
+            <span className="text-sm text-ink/50">ভিডিও {bn(index + 1)}/{bn(list.length)}</span>
+          </div>
+          <h2 className="mt-2 text-xl font-bold leading-snug">{v.title}</h2>
+          {v.description && <p className="mt-2 whitespace-pre-line leading-relaxed text-ink/75">{v.description}</p>}
+
+          <div className="mt-5 flex flex-col gap-3 border-t border-ink/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            {isWatched ? (
+              <span className="pill self-start bg-shonar text-white"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> দেখা হয়েছে</span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm text-ink/60">
+                  {share > 0 ? `${bn(Math.round(share * 100))}% দেখা হয়েছে — ৮০% দেখলে নিজে থেকেই সম্পন্ন হবে` : '৮০% দেখলে নিজে থেকেই সম্পন্ন হবে'}
+                </span>
+                <button type="button" className="text-sm font-semibold text-shonar underline" onClick={markWatched}>
+                  দেখা শেষ — চিহ্নিত করুন
+                </button>
+              </div>
+            )}
+            {index < list.length - 1 && (
+              <button type="button" className="brand-button-green px-5 py-2.5 text-sm" onClick={() => select(list[index + 1].id)}>
+                পরের ভিডিও <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <aside className="rounded-3xl border border-ink/10 bg-white lg:sticky lg:top-8" aria-label="ভিডিও তালিকা">
+        <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
+          <h3 className="font-bold">আজকের ভিডিও</h3>
+          <span className="text-sm text-ink/60">{bn(doneCount)}/{bn(list.length)} দেখা</span>
+        </div>
+        <ol className="max-h-[70vh] divide-y divide-ink/5 overflow-y-auto">
+          {list.map((x, i) => {
+            const active = x.id === v.id;
+            return (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  onClick={() => select(x.id)}
+                  aria-current={active ? 'true' : undefined}
+                  className={`flex w-full gap-3 p-3 text-left transition-colors ${active ? 'bg-mint' : 'hover:bg-cream'}`}
+                >
+                  <span className="relative w-32 shrink-0 overflow-hidden rounded-xl bg-ink/10" style={{ aspectRatio: '16 / 9' }}>
+                    <img src={thumbUrl(x.youtubeId)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    {watched(x.id) && (
+                      <span className="absolute inset-0 flex items-center justify-center bg-shonar/60">
+                        <CheckCircle2 className="h-7 w-7 text-white" aria-hidden="true" />
+                      </span>
+                    )}
+                    {active && !watched(x.id) && (
+                      <span className="absolute inset-0 flex items-center justify-center bg-ink/40">
+                        <PlayCircle className="h-8 w-8 text-white" aria-hidden="true" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs text-ink/50">{bn(i + 1)} · {VIDEO_KINDS[x.kind]?.bn ?? x.kind}</span>
+                    <span className={`line-clamp-2 block text-sm font-semibold ${active ? 'text-shonar' : ''}`}>{x.title}</span>
+                    {watched(x.id) && <span className="mt-0.5 block text-xs font-semibold text-shonar">দেখা হয়েছে</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </aside>
     </div>
   );
 }

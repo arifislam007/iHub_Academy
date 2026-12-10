@@ -310,7 +310,7 @@ function DayCard({ module: m, onStart }: { module: ModuleOverview; onStart: () =
           <a className="group flex w-full items-center justify-between rounded-2xl border-2 border-shonar/20 px-4 py-2.5 font-semibold text-shonar hover:border-shonar hover:bg-mint" href={`#/day/${m.id}`}>
             <span className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" aria-hidden="true" />
-              ক্লাস খুলুন{m.slides ? ` · ${bn(m.slides)} স্লাইড` : ''}
+              ক্লাস খুলুন{m.slides ? ` · ${bn(m.slides)} স্লাইড` : ''}{m.videos ? ` · ${bn(m.videos)} ভিডিও` : ''}
             </span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </a>
