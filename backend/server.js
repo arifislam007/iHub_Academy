@@ -12,6 +12,7 @@ import { registerBatchRoutes, BATCH_SCHEMA_SQL, seedBatches, linkBatchesToCourse
 import { registerCourseRoutes, COURSE_CONTENT_PATH } from './courses.js';
 import { registerShopRoutes, SHOP_SCHEMA_SQL } from './shop.js';
 import { registerCampaignRoutes, seedFreeCampaign, CAMPAIGN_CONTENT_PATH } from './campaigns.js';
+import { registerRegistrationRoutes } from './registrations.js';
 import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
@@ -233,6 +234,9 @@ registerShopRoutes(app, { pool, ...lmsAuth, requireAdmin, requireTrainer });
 
 // Campaign landing pages and coupons (admins)
 registerCampaignRoutes(app, { pool, requireAdmin });
+
+// All sign-ups from every course and batch (staff Registrations page)
+registerRegistrationRoutes(app, { pool, requireAdmin });
 
 // Staff-made courses: days, guided lab/practice text, question bank, students
 registerCourseRoutes(app, { pool, requireAdmin, requireTrainer });

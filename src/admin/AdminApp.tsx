@@ -21,7 +21,7 @@ type PageId = 'campaigns' | 'coupons' | 'dashboard' | 'batches' | 'registrations
 const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typeof LayoutDashboard; roles: Role[]; group: string }[] = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard, roles: ['admin', 'trainer'], group: '' },
   { id: 'batches', label: 'Batches', title: 'Batches', hint: 'Batches of each course: dates, seats, admission and which batch new students join', icon: CalendarRange, roles: ['admin'], group: 'Admissions' },
-  { id: 'registrations', label: 'Registrations', title: 'Registrations & payments', hint: 'Free computer course admissions, cash payments and certificates', icon: ClipboardList, roles: ['admin'], group: 'Admissions' },
+  { id: 'registrations', label: 'Registrations', title: 'Registrations & payments', hint: 'Every sign-up from every course and batch — filter by course, batch and date; new ones appear automatically', icon: ClipboardList, roles: ['admin'], group: 'Admissions' },
   { id: 'courses', label: 'Courses', title: 'Courses', hint: 'Create a course, set up its days and quizzes, then add materials and students', icon: BookCopy, roles: ['admin'], group: 'Learning portal' },
   { id: 'materials', label: 'Class materials', title: 'Class materials', hint: 'Slides, videos, files, guided lab, practice and quiz questions for each day — present in class and see each student’s progress', icon: Presentation, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'schedule', label: 'Days & quizzes', title: 'Days & quiz windows', hint: 'Open each day for students and set when its quiz runs', icon: CalendarDays, roles: ['admin', 'trainer'], group: 'Learning portal' },
