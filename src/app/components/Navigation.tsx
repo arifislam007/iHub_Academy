@@ -5,7 +5,6 @@ import { ADVANCED_COURSES_HASH, openAdvancedCourses } from './ITCourses';
 const links = [
   { href: '#free-computer', label: 'Free Course' },
   { href: '#offers', label: 'Offers' },
-  { href: '#enroll', label: 'Enroll Online' },
   { href: '#it-courses', label: 'IT Courses' },
   { href: '#advanced-courses', label: 'Advanced Courses' },
   { href: '#courses', label: 'Spoken English' },
