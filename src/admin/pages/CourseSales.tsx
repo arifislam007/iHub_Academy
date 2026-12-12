@@ -11,13 +11,17 @@ type Order = {
   batch: string;
   amount: number | null;
   channel: 'online' | 'cash' | 'free';
-  source: 'web' | 'portal' | 'staff';
+  source: 'web' | 'portal' | 'staff' | 'offers';
   status: 'paid' | 'initiated' | 'cancelled' | 'failed';
   method: string | null;
   bankTrxId: string | null;
   message: string | null;
   recordedBy: string | null;
   createdAt: string;
+  listPrice: number | null;
+  discount: number | null;
+  couponCode: string | null;
+  campaign: string | null;
 };
 
 type Orders = { totals: { paid: number; pending: number; revenue?: number }; orders: Order[]; onlinePayment: boolean };
@@ -29,7 +33,7 @@ const STATUS_TONE: Record<Order['status'], string> = {
   failed: 'bg-red-50 text-red-800',
 };
 
-const SOURCE: Record<Order['source'], string> = { web: 'Website', portal: 'Student portal', staff: 'Centre' };
+const SOURCE: Record<Order['source'], string> = { web: 'Website', portal: 'Student portal', staff: 'Centre', offers: 'Offers page' };
 
 /** Price, sale switch, open batch and certificate name of a course, plus its payments. */
 type BatchInfo = { batch: string; is_current: boolean; admission_open: boolean };
@@ -144,8 +148,9 @@ export function CourseSales({ course, batches, busy, run, isAdmin }: { course: C
                     <td className="p-2 text-xs">
                       {o.channel === 'cash' ? `Cash${o.recordedBy ? ` · ${o.recordedBy}` : ''}` : o.channel === 'free' ? 'Free' : `Online${o.method ? ` · ${o.method}` : ''}`}
                       <span className="block text-ink/50">{SOURCE[o.source]}{o.bankTrxId ? ` · ${o.bankTrxId}` : ''}</span>
+                      {(o.campaign || o.couponCode) && <span className="block text-shonar">{o.campaign ? `Campaign ${o.campaign}` : ''}{o.campaign && o.couponCode ? ' · ' : ''}{o.couponCode ? `Coupon ${o.couponCode}` : ''}</span>}
                     </td>
-                    <td className="p-2 text-right font-semibold">{o.amount === null ? '—' : `৳${o.amount.toLocaleString('en-US')}`}</td>
+                    <td className="p-2 text-right font-semibold">{o.amount === null ? '—' : `৳${o.amount.toLocaleString('en-US')}`}{o.discount ? <span className="block text-xs font-normal text-ink/50">−৳{o.discount} off ৳{o.listPrice}</span> : null}</td>
                     <td className="p-2"><span className={`pill text-xs ${STATUS_TONE[o.status]}`}>{o.status === 'initiated' ? 'pending' : o.status}</span>{o.message && o.status !== 'paid' && <span className="mt-1 block text-xs text-ink/50">{o.message}</span>}</td>
                     <td className="p-2">
                       {isAdmin && o.channel === 'online' && o.status !== 'paid' && (

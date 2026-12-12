@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  BookCopy, CalendarDays, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
+  BookCopy, CalendarDays, Megaphone, TicketPercent, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
 } from 'lucide-react';
 import { staffApi, STAFF_EXPIRED, type Role, type StaffUser } from './api';
 import { StaffLogin } from './Login';
@@ -10,11 +10,13 @@ import { Batches } from './pages/Batches';
 import { LmsAdmin } from './pages/LmsAdmin';
 import { Materials } from './pages/Materials';
 import { Courses } from './pages/Courses';
+import { Campaigns } from './pages/Campaigns';
+import { Coupons } from './pages/Coupons';
 import { Contacts } from './pages/Contacts';
 import { StaffUsers } from './pages/StaffUsers';
 import { Account } from './pages/Account';
 
-type PageId = 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'account';
+type PageId = 'campaigns' | 'coupons' | 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'account';
 
 const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typeof LayoutDashboard; roles: Role[]; group: string }[] = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard, roles: ['admin', 'trainer'], group: '' },
@@ -24,6 +26,8 @@ const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typ
   { id: 'materials', label: 'Class materials', title: 'Class materials', hint: 'Slides, videos, files, guided lab, practice and quiz questions for each day — present in class and see each student’s progress', icon: Presentation, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'schedule', label: 'Days & quizzes', title: 'Days & quiz windows', hint: 'Open each day for students and set when its quiz runs', icon: CalendarDays, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'students', label: 'Students & results', title: 'Students & results', hint: 'Enroll, send PINs, follow progress and approve completion', icon: GraduationCap, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'campaigns', label: 'Campaigns', title: 'Campaign landing pages', hint: 'Landing pages for a course: text, banner, offer price, countdown and sections', icon: Megaphone, roles: ['admin'], group: 'Marketing' },
+  { id: 'coupons', label: 'Coupons', title: 'Coupons & offers', hint: 'Discount codes: % or taka off, dates, uses and which courses or campaigns', icon: TicketPercent, roles: ['admin'], group: 'Marketing' },
   { id: 'contacts', label: 'Contact messages', title: 'Contact messages', hint: 'Messages sent from the website contact form', icon: Mail, roles: ['admin'], group: 'Website' },
   { id: 'staff', label: 'Staff accounts', title: 'Staff accounts', hint: 'Who can sign in to this portal', icon: ShieldCheck, roles: ['admin'], group: 'Settings' },
   { id: 'account', label: 'My account', title: 'My account', hint: 'Change your password', icon: KeyRound, roles: ['admin', 'trainer'], group: 'Settings' },
@@ -183,6 +187,8 @@ export function AdminApp() {
           {current.id === 'materials' && <Materials />}
           {current.id === 'schedule' && <Panel><LmsAdmin view="schedule" /></Panel>}
           {current.id === 'students' && <Panel><LmsAdmin view="students" isAdmin={user.role === 'admin'} /></Panel>}
+          {current.id === 'campaigns' && <Campaigns />}
+          {current.id === 'coupons' && <Coupons />}
           {current.id === 'contacts' && <Contacts />}
           {current.id === 'staff' && <StaffUsers me={user} />}
           {current.id === 'account' && <Account user={user} />}

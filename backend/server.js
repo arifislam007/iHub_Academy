@@ -11,6 +11,7 @@ import { createStaffAuth, STAFF_SCHEMA_SQL } from './staff.js';
 import { registerBatchRoutes, BATCH_SCHEMA_SQL, seedBatches, linkBatchesToCourses } from './batches.js';
 import { registerCourseRoutes, COURSE_CONTENT_PATH } from './courses.js';
 import { registerShopRoutes, SHOP_SCHEMA_SQL } from './shop.js';
+import { registerCampaignRoutes, seedFreeCampaign, CAMPAIGN_CONTENT_PATH } from './campaigns.js';
 import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
@@ -70,7 +71,7 @@ if (allowedOrigins.length) {
 }
 // Small JSON bodies everywhere, except a day's guided lab/practice text, which parses its own (larger) body
 const smallJson = express.json({ limit: '10kb' });
-app.use((req, res, next) => (COURSE_CONTENT_PATH.test(req.path) ? next() : smallJson(req, res, next)));
+app.use((req, res, next) => (COURSE_CONTENT_PATH.test(req.path) || CAMPAIGN_CONTENT_PATH.test(req.path) ? next() : smallJson(req, res, next)));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'no-store');
@@ -230,6 +231,9 @@ const lmsAuth = registerLmsRoutes(app, { pool, requireStaff: requireTrainer });
 // Buying courses (website + student portal), shurjoPay, automatic enrollment
 registerShopRoutes(app, { pool, ...lmsAuth, requireAdmin, requireTrainer });
 
+// Campaign landing pages and coupons (admins)
+registerCampaignRoutes(app, { pool, requireAdmin });
+
 // Staff-made courses: days, guided lab/practice text, question bank, students
 registerCourseRoutes(app, { pool, requireAdmin, requireTrainer });
 
@@ -273,6 +277,7 @@ app.use((err, req, res, next) => {
     await seedBatches(pool);
     const courses = await seedLmsContent(pool);
     await linkBatchesToCourses(pool); // every batch belongs to one course
+    await seedFreeCampaign(pool); // draft campaign copy of the free course page
     console.log('LMS courses loaded:', courses.map((c) => `${c.slug} (${c.questions} questions)`).join(', '));
     if (!isShurjoPayConfigured()) {
       console.warn('SP_USERNAME / SP_PASSWORD (or SHURJOPAY_USERNAME / SHURJOPAY_PASSWORD) not set: online payment for the free course is disabled.');

@@ -33,7 +33,7 @@ import {
 } from '../lib/freeCourse';
 import { trackPixel, trackPurchaseOnce } from '../lib/metaPixel';
 
-type Stats = {
+export type Stats = {
   startDate: string | null;
   endDate: string | null;
   classTime: string;
@@ -51,14 +51,14 @@ type Outcome =
   | { kind: 'registered'; regNo: string; existing: boolean; admissionPaid: boolean; seatsFull: boolean }
   | { kind: 'payment'; status: 'paid' | 'pending' | 'cancelled' | 'failed'; regNo: string | null };
 
-const ADMISSION_FEE = 200;
-const CERTIFICATE_FEE = 100;
+export const ADMISSION_FEE = 200;
+export const CERTIFICATE_FEE = 100;
 const DEFAULT_SEATS = 24;
 const DEFAULT_CLASS_TIME = `সকাল ${toBn(10)}টা – দুপুর ${toBn(12)}টা`;
 const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
 
 /** "2026-12-17" -> "১৭ ডিসেম্বর ২০২৬" (the batch start date set by the admin) */
-function bnDate(iso: string) {
+export function bnDate(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
   return `${toBn(d)} ${BN_MONTHS[m - 1]} ${toBn(y)}`;
 }
@@ -98,7 +98,7 @@ const LOCATIONS = [
 ];
 const OTHER_LOCATION = 'অন্যান্য';
 
-function scrollToForm() {
+export function scrollToForm() {
   document.getElementById('fc-register')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -111,18 +111,6 @@ function readPaymentOutcome(): Outcome | null {
 
 export function FreeComputerCourse() {
   const [stats, setStats] = useState<Stats | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(readPaymentOutcome);
-
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [location, setLocation] = useState('');
-  const [otherLocation, setOtherLocation] = useState('');
-  const [certificate, setCertificate] = useState(false);
-  const [website, setWebsite] = useState(''); // honeypot
-  const [loading, setLoading] = useState<'pay' | 'register' | null>(null);
-  const [error, setError] = useState('');
-  const payNowRef = useRef(true);
-
   useEffect(() => {
     document.title = 'ফ্রি কম্পিউটার প্রশিক্ষণ | Sombhabona iHub';
     window.scrollTo(0, 0);
@@ -132,86 +120,10 @@ export function FreeComputerCourse() {
       .catch(() => {});
   }, []);
 
-  // Coming back from shurjoPay: show the result and drop the query from the address bar
-  useEffect(() => {
-    if (outcome?.kind === 'payment') {
-      if (outcome.status === 'paid') {
-        const key = outcome.regNo || 'unknown';
-        let amount = ADMISSION_FEE;
-        try {
-          amount = Number(sessionStorage.getItem(`fc_checkout_amount_${key}`)) || ADMISSION_FEE;
-        } catch {
-          // storage blocked: report the admission fee
-        }
-        trackPurchaseOnce(key, amount);
-      }
-      window.history.replaceState(null, '', `${window.location.pathname}#free-computer`);
-      setTimeout(scrollToForm, 100);
-    }
-  }, [outcome]);
-
   const seatsTotal = stats?.seatsTotal ?? DEFAULT_SEATS;
   const seatsLeft = stats?.seatsLeft;
-  const onlinePayment = stats?.onlinePayment ?? true;
   const admissionClosed = stats?.admissionOpen === false;
   const startLabel = stats ? (stats.startDate ? bnDate(stats.startDate) : 'শীঘ্রই জানানো হবে') : '…';
-  // e.g. "১৭ ডিসেম্বর ২০২৬ সকাল ১০টায়" — used in the confirmation messages
-  const orientationWhen = stats?.startDate ? `${bnDate(stats.startDate)} ${stats.orientationTime}` : 'ওরিয়েন্টেশনের দিন';
-  const total = ADMISSION_FEE + (certificate ? CERTIFICATE_FEE : 0);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const payNow = payNowRef.current;
-    const finalLocation = location === OTHER_LOCATION ? otherLocation.trim() : location;
-    if (!finalLocation) {
-      setError('আপনার এলাকা নির্বাচন করুন।');
-      return;
-    }
-
-    setError('');
-    setLoading(payNow ? 'pay' : 'register');
-    try {
-      const res = await fetch(`${apiBase}/api/free-course/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, location: finalLocation, payNow, certificate, website }),
-        signal: AbortSignal.timeout(30000),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `রেজিস্ট্রেশন করা যায়নি। আবার চেষ্টা করুন অথবা ${HELPLINE} নম্বরে কল করুন।`);
-      }
-
-      if (!data.existing) {
-        trackPixel('Lead', { content_name: 'Free Computer Course', value: total, currency: 'BDT' });
-      }
-
-      if (payNow && typeof data.checkoutUrl === 'string' && data.checkoutUrl.startsWith('https://')) {
-        // Remember the amount so the Purchase event on return carries it
-        try {
-          if (data.regNo) sessionStorage.setItem(`fc_checkout_amount_${data.regNo}`, String(data.amount ?? total));
-        } catch {
-          // storage blocked: Purchase falls back to the admission fee
-        }
-        trackPixel('InitiateCheckout', { content_name: 'Free Computer Course', value: data.amount ?? total, currency: 'BDT' });
-        // Keep the spinner while the browser leaves for shurjoPay
-        window.location.assign(data.checkoutUrl);
-        return;
-      }
-
-      setOutcome({
-        kind: 'registered',
-        regNo: data.regNo,
-        existing: Boolean(data.existing),
-        admissionPaid: Boolean(data.admissionPaid),
-        seatsFull: Boolean(data.seatsFull),
-      });
-      setLoading(null);
-    } catch (err) {
-      setError(networkErrorMessage(err));
-      setLoading(null);
-    }
-  };
 
   return (
     <div className="font-bangla min-h-screen bg-cream text-ink">
@@ -366,6 +278,144 @@ export function FreeComputerCourse() {
               </ul>
             </div>
 
+            <FreeCourseRegistration stats={stats} />
+          </div>
+        </section>
+
+        {/* Verify + address */}
+        <section className="py-14 md:py-16">
+          <div className="section-shell grid gap-4 md:grid-cols-3">
+            <a href={VERIFY_HASH} className="surface-card flex items-start gap-4 p-6 transition hover:-translate-y-0.5 md:col-span-1">
+              <BadgeCheck size={28} className="shrink-0 text-shonar" aria-hidden />
+              <span>
+                <span className="block text-lg font-bold">সার্টিফিকেট যাচাই করুন</span>
+                <span className="mt-1 block text-ink/70">সার্টিফিকেট নম্বর দিয়ে যেকোনো সময় যাচাই করুন →</span>
+              </span>
+            </a>
+            <a href={`tel:${HELPLINE}`} className="flex items-start gap-4 rounded-3xl bg-shonar p-6 text-white transition hover:-translate-y-0.5">
+              <Phone size={28} className="shrink-0 text-sunrise" aria-hidden />
+              <span>
+                <span className="block text-sm text-white/80">যোগাযোগ ও রেজিস্ট্রেশন</span>
+                <span className="mt-1 block text-2xl font-bold text-sunrise">{toBn(HELPLINE)}</span>
+              </span>
+            </a>
+            <div className="surface-card flex items-start gap-4 p-6">
+              <MapPin size={28} className="shrink-0 text-shonar" aria-hidden />
+              <span>
+                <span className="block text-lg font-bold">প্রশিক্ষণ কেন্দ্রের ঠিকানা</span>
+                <span className="mt-1 block text-ink/75">
+                  {toBn(756)}, আয়শা টাওয়ার, {toBn(4)}র্থ তলা, শেওড়াপাড়া, মিরপুর, মেট্রো পিলার {toBn(303)}, ঢাকা।
+                </span>
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-ink py-5 text-center text-sm text-white/85">
+        আয়োজনে: সম্ভাবনা ইনোভেশন হাব | <span className="font-semibold text-sunrise">Technology for All, Skills for the Future.</span>
+      </footer>
+    </div>
+  );
+}
+
+/**
+ * The free-course registration card: name, mobile, area, optional certificate; pay online now or
+ * register and pay at the centre. Also shows the result when shurjoPay sends the student back.
+ * Used by the original page and by the free-course campaign page.
+ */
+export function FreeCourseRegistration({ stats }: { stats: Stats | null }) {
+  const [outcome, setOutcome] = useState<Outcome | null>(readPaymentOutcome);
+
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [location, setLocation] = useState('');
+  const [otherLocation, setOtherLocation] = useState('');
+  const [certificate, setCertificate] = useState(false);
+  const [website, setWebsite] = useState(''); // honeypot
+  const [loading, setLoading] = useState<'pay' | 'register' | null>(null);
+  const [error, setError] = useState('');
+  const payNowRef = useRef(true);
+
+  // Coming back from shurjoPay: show the result and drop the query from the address bar
+  useEffect(() => {
+    if (outcome?.kind === 'payment') {
+      if (outcome.status === 'paid') {
+        const key = outcome.regNo || 'unknown';
+        let amount = ADMISSION_FEE;
+        try {
+          amount = Number(sessionStorage.getItem(`fc_checkout_amount_${key}`)) || ADMISSION_FEE;
+        } catch {
+          // storage blocked: report the admission fee
+        }
+        trackPurchaseOnce(key, amount);
+      }
+      window.history.replaceState(null, '', `${window.location.pathname}#free-computer`);
+      setTimeout(scrollToForm, 100);
+    }
+  }, [outcome]);
+
+  const onlinePayment = stats?.onlinePayment ?? true;
+  const admissionClosed = stats?.admissionOpen === false;
+  // e.g. "১৭ ডিসেম্বর ২০২৬ সকাল ১০টায়" — used in the confirmation messages
+  const orientationWhen = stats?.startDate ? `${bnDate(stats.startDate)} ${stats.orientationTime}` : 'ওরিয়েন্টেশনের দিন';
+  const total = ADMISSION_FEE + (certificate ? CERTIFICATE_FEE : 0);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const payNow = payNowRef.current;
+    const finalLocation = location === OTHER_LOCATION ? otherLocation.trim() : location;
+    if (!finalLocation) {
+      setError('আপনার এলাকা নির্বাচন করুন।');
+      return;
+    }
+
+    setError('');
+    setLoading(payNow ? 'pay' : 'register');
+    try {
+      const res = await fetch(`${apiBase}/api/free-course/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, location: finalLocation, payNow, certificate, website }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `রেজিস্ট্রেশন করা যায়নি। আবার চেষ্টা করুন অথবা ${HELPLINE} নম্বরে কল করুন।`);
+      }
+
+      if (!data.existing) {
+        trackPixel('Lead', { content_name: 'Free Computer Course', value: total, currency: 'BDT' });
+      }
+
+      if (payNow && typeof data.checkoutUrl === 'string' && data.checkoutUrl.startsWith('https://')) {
+        // Remember the amount so the Purchase event on return carries it
+        try {
+          if (data.regNo) sessionStorage.setItem(`fc_checkout_amount_${data.regNo}`, String(data.amount ?? total));
+        } catch {
+          // storage blocked: Purchase falls back to the admission fee
+        }
+        trackPixel('InitiateCheckout', { content_name: 'Free Computer Course', value: data.amount ?? total, currency: 'BDT' });
+        // Keep the spinner while the browser leaves for shurjoPay
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
+
+      setOutcome({
+        kind: 'registered',
+        regNo: data.regNo,
+        existing: Boolean(data.existing),
+        admissionPaid: Boolean(data.admissionPaid),
+        seatsFull: Boolean(data.seatsFull),
+      });
+      setLoading(null);
+    } catch (err) {
+      setError(networkErrorMessage(err));
+      setLoading(null);
+    }
+  };
+
+  return (
             <div className="surface-card p-6 md:p-8">
               {outcome ? (
                 <OutcomeCard outcome={outcome} onReset={() => setOutcome(null)} orientationWhen={orientationWhen} />
@@ -489,47 +539,10 @@ export function FreeComputerCourse() {
                 </form>
               )}
             </div>
-          </div>
-        </section>
-
-        {/* Verify + address */}
-        <section className="py-14 md:py-16">
-          <div className="section-shell grid gap-4 md:grid-cols-3">
-            <a href={VERIFY_HASH} className="surface-card flex items-start gap-4 p-6 transition hover:-translate-y-0.5 md:col-span-1">
-              <BadgeCheck size={28} className="shrink-0 text-shonar" aria-hidden />
-              <span>
-                <span className="block text-lg font-bold">সার্টিফিকেট যাচাই করুন</span>
-                <span className="mt-1 block text-ink/70">সার্টিফিকেট নম্বর দিয়ে যেকোনো সময় যাচাই করুন →</span>
-              </span>
-            </a>
-            <a href={`tel:${HELPLINE}`} className="flex items-start gap-4 rounded-3xl bg-shonar p-6 text-white transition hover:-translate-y-0.5">
-              <Phone size={28} className="shrink-0 text-sunrise" aria-hidden />
-              <span>
-                <span className="block text-sm text-white/80">যোগাযোগ ও রেজিস্ট্রেশন</span>
-                <span className="mt-1 block text-2xl font-bold text-sunrise">{toBn(HELPLINE)}</span>
-              </span>
-            </a>
-            <div className="surface-card flex items-start gap-4 p-6">
-              <MapPin size={28} className="shrink-0 text-shonar" aria-hidden />
-              <span>
-                <span className="block text-lg font-bold">প্রশিক্ষণ কেন্দ্রের ঠিকানা</span>
-                <span className="mt-1 block text-ink/75">
-                  {toBn(756)}, আয়শা টাওয়ার, {toBn(4)}র্থ তলা, শেওড়াপাড়া, মিরপুর, মেট্রো পিলার {toBn(303)}, ঢাকা।
-                </span>
-              </span>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="bg-ink py-5 text-center text-sm text-white/85">
-        আয়োজনে: সম্ভাবনা ইনোভেশন হাব | <span className="font-semibold text-sunrise">Technology for All, Skills for the Future.</span>
-      </footer>
-    </div>
   );
 }
 
-function SeatCard({ seatsTotal, seatsLeft }: { seatsTotal: number; seatsLeft?: number }) {
+export function SeatCard({ seatsTotal, seatsLeft }: { seatsTotal: number; seatsLeft?: number }) {
   const taken = seatsLeft === undefined ? 0 : seatsTotal - seatsLeft;
   const pct = Math.min(100, Math.round((taken / seatsTotal) * 100));
   return (
@@ -564,7 +577,7 @@ function SeatCard({ seatsTotal, seatsLeft }: { seatsTotal: number; seatsLeft?: n
   );
 }
 
-function FeeCard({ icon: Icon, label, value, note }: { icon: typeof Users; label: string; value: string; note?: string }) {
+export function FeeCard({ icon: Icon, label, value, note }: { icon: typeof Users; label: string; value: string; note?: string }) {
   return (
     <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
       <Icon size={26} className="mx-auto text-shonar" aria-hidden />

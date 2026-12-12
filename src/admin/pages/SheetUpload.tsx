@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, X } from 'lucide-react';
 import { apiBase } from '../../app/lib/freeCourse';
 import { uploadFile } from '../api';
@@ -46,20 +46,33 @@ export function SheetUpload<T extends { errors: SheetError[] }>({
   const input = useRef<HTMLInputElement>(null);
   const sep = (q: string) => (q ? `&${q}` : '');
 
+  const latest = useRef(0); // only the newest check may show its result
+
   const check = async (f = file) => {
     if (!f) return;
+    const ticket = ++latest.current;
     setBusy(true);
     setError('');
     setPreview(null);
     try {
-      setPreview(await uploadFile<T>(`${importPath}?preview=1${sep(query)}`, f, setPct));
+      const result = await uploadFile<T>(`${importPath}?preview=1${sep(query)}`, f, setPct);
+      if (ticket === latest.current) setPreview(result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read the file');
+      if (ticket === latest.current) setError(e instanceof Error ? e.message : 'Could not read the file');
     } finally {
+      if (ticket !== latest.current) return;
       setBusy(false);
       setPct(null);
     }
   };
+
+  // Options above the file (e.g. course, link name) changed: check the chosen file again
+  // (waits until typing pauses)
+  useEffect(() => {
+    if (!file) return;
+    const t = window.setTimeout(() => check(file), 450);
+    return () => window.clearTimeout(t);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const doImport = async () => {
     if (!file || !preview) return;

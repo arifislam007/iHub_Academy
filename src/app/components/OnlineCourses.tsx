@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, Award, BookOpen, CalendarDays, CheckCircle2, Clock, KeyRound, Loader2, LogIn, Phone, ShieldCheck, X, XCircle } from 'lucide-react';
 import { apiBase, hashParams, HELPLINE, networkErrorMessage, toBn } from '../lib/freeCourse';
+import { CouponInput, tk, type Quote } from './Pricing';
 
 export const ENROLL_HASH = '#enroll';
 
@@ -127,21 +128,52 @@ export function CourseCard({ course: c, onBuy, action }: { course: SaleCourse; o
   );
 }
 
-function BuyDialog({ course, onClose, onDone }: { course: SaleCourse; onClose: () => void; onDone: (token: string) => void }) {
+/**
+ * Buy a course: name + mobile (website) or the logged-in student (portal), optional coupon.
+ * The price shown comes from the server's quote; the server checks it again on buying.
+ */
+export function BuyDialog({ course, onClose, onDone, portal = false, campaign }: {
+  course: SaleCourse;
+  onClose: () => void;
+  onDone: (token: string) => void;
+  portal?: boolean;
+  /** Buy through a campaign (offer price + its coupons), e.g. from the Offers page */
+  campaign?: { slug: string; quote: Quote };
+}) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [website, setWebsite] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [quote, setQuote] = useState<Quote | null>(campaign?.quote ?? null);
+  const [coupon, setCoupon] = useState('');
+  const base = campaign
+    ? `/api/campaigns/${encodeURIComponent(campaign.slug)}`
+    : portal ? `/api/lms/shop/${encodeURIComponent(course.slug)}` : `/api/courses/${encodeURIComponent(course.slug)}`;
+  const headers = portal ? { 'X-LMS': '1' } : undefined;
+  const total = quote?.final ?? course.price;
+
+  const applyCoupon = async (code: string) => {
+    try {
+      const q = await getJson<Quote>(`${base}/quote`, { method: 'POST', headers, body: JSON.stringify({ coupon: code }) });
+      if (q.couponError) return q.couponError;
+      setQuote(q);
+      setCoupon(code);
+      return null;
+    } catch (e) {
+      return networkErrorMessage(e);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const out = await getJson<{ token: string; checkoutUrl?: string; free?: boolean }>(`/api/courses/${encodeURIComponent(course.slug)}/buy`, {
+      const out = await getJson<{ token: string; checkoutUrl?: string; free?: boolean }>(`${base}/buy`, {
         method: 'POST',
-        body: JSON.stringify({ name, phone, website }),
+        headers,
+        body: JSON.stringify(portal ? { coupon } : { name, phone, website, coupon, ...(campaign ? { from: 'offers' } : {}) }),
       });
       if (out.checkoutUrl) {
         window.location.href = out.checkoutUrl;
@@ -164,19 +196,39 @@ function BuyDialog({ course, onClose, onDone }: { course: SaleCourse; onClose: (
           </div>
           <button type="button" className="rounded-full p-2 hover:bg-mint" onClick={onClose} aria-label="বন্ধ করুন"><X className="h-5 w-5" /></button>
         </div>
-        <label className="mt-6 block">
-          <span className="mb-1.5 block text-sm font-semibold">আপনার নাম</span>
-          <input className="form-field" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoComplete="name" autoFocus />
-        </label>
-        <label className="mt-4 block">
-          <span className="mb-1.5 block text-sm font-semibold">মোবাইল নম্বর (এটাই আপনার লগইন)</span>
-          <input className="form-field" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="01XXXXXXXXX" maxLength={14} required autoComplete="tel" />
-        </label>
-        {/* Honeypot for bots: hidden from people */}
-        <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-        <div className="mt-5 flex items-center justify-between rounded-2xl bg-cream p-4">
-          <span className="text-ink/70">মোট</span>
-          <span className="text-2xl font-bold text-shonar">{taka(course.price)}</span>
+        {!portal && (
+          <>
+            <label className="mt-6 block">
+              <span className="mb-1.5 block text-sm font-semibold">আপনার নাম</span>
+              <input className="form-field" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoComplete="name" autoFocus />
+            </label>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-sm font-semibold">মোবাইল নম্বর (এটাই আপনার লগইন)</span>
+              <input className="form-field" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="01XXXXXXXXX" maxLength={14} required autoComplete="tel" />
+            </label>
+            {/* Honeypot for bots: hidden from people */}
+            <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+          </>
+        )}
+        {(campaign ? campaign.quote.final > 0 || quote?.coupon : course.price > 0) && (
+          <div className="mt-5">
+            <CouponInput applied={quote?.coupon ?? null} onApply={applyCoupon} onRemove={() => { setQuote(campaign?.quote ?? null); setCoupon(''); }} disabled={busy} />
+          </div>
+        )}
+        <div className="mt-5 rounded-2xl bg-cream p-4">
+          {quote && quote.discount > 0 && (
+            <p className="mb-2 flex justify-between text-sm"><span className="text-ink/60">কোর্স ফি</span><span className="line-through">{tk(quote.listPrice)}</span></p>
+          )}
+          {quote?.offerPrice !== null && quote?.offerPrice !== undefined && (
+            <p className="mb-2 flex justify-between text-sm text-shonar"><span>অফার ছাড়</span><span>− {tk(quote.listPrice - quote.offerPrice)}</span></p>
+          )}
+          {quote?.coupon && (
+            <p className="mb-2 flex justify-between text-sm text-shonar"><span>কুপন {quote.coupon.code}</span><span>− {tk(quote.coupon.saved)}</span></p>
+          )}
+          <p className="flex items-center justify-between">
+            <span className="text-ink/70">মোট</span>
+            <span className="text-2xl font-bold text-shonar">{tk(total)}</span>
+          </p>
         </div>
         {course.price > 0 && (
           <p className="mt-3 flex items-start gap-2 text-xs text-ink/60">
@@ -186,7 +238,7 @@ function BuyDialog({ course, onClose, onDone }: { course: SaleCourse; onClose: (
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <button type="submit" className="brand-button-primary mt-6 w-full" disabled={busy}>
           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-          {course.price > 0 ? `${taka(course.price)} পেমেন্ট করুন` : 'ফ্রি ভর্তি নিশ্চিত করুন'}
+          {total > 0 ? `${tk(total)} পেমেন্ট করুন` : 'ফ্রি ভর্তি নিশ্চিত করুন'}
         </button>
       </form>
     </div>

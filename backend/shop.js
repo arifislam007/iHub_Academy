@@ -49,6 +49,51 @@ CREATE INDEX IF NOT EXISTS idx_lms_orders_phone ON lms_orders(phone);
 -- Certificates for any course: free-course ones keep registration_id, others use enrollment_id
 ALTER TABLE fc_certificates ALTER COLUMN registration_id DROP NOT NULL;
 ALTER TABLE fc_certificates ADD COLUMN IF NOT EXISTS enrollment_id INT UNIQUE REFERENCES lms_enrollments(id) ON DELETE SET NULL;
+
+-- Campaign landing pages: one template, content + sections in JSON, linked to one course
+CREATE TABLE IF NOT EXISTS lms_campaigns (
+    id SERIAL PRIMARY KEY,
+    slug VARCHAR(60) NOT NULL UNIQUE,
+    course_id INT NOT NULL REFERENCES lms_courses(id),
+    title VARCHAR(150) NOT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'draft',
+    content JSONB NOT NULL DEFAULT '{}'::jsonb,
+    offer_price NUMERIC(10, 2),
+    offer_ends_at TIMESTAMPTZ,
+    starts_at TIMESTAMPTZ,
+    ends_at TIMESTAMPTZ,
+    banner_file VARCHAR(80),
+    views INT NOT NULL DEFAULT 0,
+    created_by VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Coupon codes: % or fixed taka off, optionally only for some courses / campaigns
+CREATE TABLE IF NOT EXISTS lms_coupons (
+    id SERIAL PRIMARY KEY,
+    code VARCHAR(30) NOT NULL UNIQUE,
+    kind VARCHAR(8) NOT NULL,
+    value NUMERIC(10, 2) NOT NULL,
+    course_ids INT[],
+    campaign_ids INT[],
+    starts_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ,
+    max_uses INT,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    note VARCHAR(200),
+    created_by VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- What a purchase came with: list price, campaign, coupon and discount
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS list_price NUMERIC(10, 2);
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS discount NUMERIC(10, 2) NOT NULL DEFAULT 0;
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS campaign_id INT REFERENCES lms_campaigns(id) ON DELETE SET NULL;
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS coupon_id INT REFERENCES lms_coupons(id) ON DELETE SET NULL;
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(30);
+CREATE INDEX IF NOT EXISTS idx_lms_orders_campaign ON lms_orders(campaign_id);
+CREATE INDEX IF NOT EXISTS idx_lms_orders_coupon ON lms_orders(coupon_id);
 `;
 
 const money = (v) => Math.round(Number(v) * 100) / 100;
@@ -70,6 +115,101 @@ const SALE_SELECT = `
          (SELECT COUNT(*)::int FROM lms_modules m WHERE m.course_id = c.id) AS days
     FROM lms_courses c JOIN fc_batches b ON b.course_id = c.id AND b.is_current AND b.admission_open
    WHERE c.status = 'published' AND c.on_sale AND c.source <> 'builtin'`;
+
+// ---------- pricing: campaign offer price, then coupon ----------
+
+/** Offer price of a campaign right now (null when there is none or it has ended). */
+export function activeOffer(campaign, now = new Date()) {
+  if (!campaign || campaign.offer_price === null || campaign.offer_price === undefined) return null;
+  if (campaign.offer_ends_at && new Date(campaign.offer_ends_at) <= now) return null;
+  return money(campaign.offer_price);
+}
+
+/** Uses that count against max_uses: paid, plus payments started in the last 30 minutes. */
+export async function couponUses(db, couponId) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::int AS n FROM lms_orders WHERE coupon_id = $1
+        AND (status = 'paid' OR (status = 'initiated' AND created_at > NOW() - INTERVAL '30 minutes'))`,
+    [couponId]
+  );
+  return rows[0].n;
+}
+
+/** Why a coupon cannot be used here (Bangla, shown to buyers), or null if it can. */
+async function couponProblem(db, coupon, courseId, campaignId) {
+  const now = new Date();
+  if (!coupon || !coupon.active) return 'এই কুপন কোডটি সঠিক নয়।';
+  if (coupon.starts_at && new Date(coupon.starts_at) > now) return 'এই কুপন এখনো চালু হয়নি।';
+  if (coupon.expires_at && new Date(coupon.expires_at) <= now) return 'এই কুপনের মেয়াদ শেষ হয়ে গেছে।';
+  if (coupon.course_ids?.length && !coupon.course_ids.includes(courseId)) return 'এই কুপন এই কোর্সে প্রযোজ্য নয়।';
+  if (coupon.campaign_ids?.length && !coupon.campaign_ids.includes(campaignId)) return 'এই কুপন এই অফারে প্রযোজ্য নয়।';
+  if (coupon.max_uses !== null && coupon.max_uses !== undefined && (await couponUses(db, coupon.id)) >= coupon.max_uses) {
+    return 'এই কুপনের সব ব্যবহার শেষ হয়ে গেছে।';
+  }
+  return null;
+}
+
+export const cleanCouponCode = (v) => String(v ?? '').toUpperCase().replace(/\s+/g, '').slice(0, 30);
+
+/**
+ * The price a buyer pays: course fee → campaign offer price (if running) → coupon.
+ * Always computed on the server. A wrong coupon gives couponError (the price stays without it).
+ */
+export async function priceQuote(db, course, { campaign = null, couponCode = '' } = {}) {
+  const listPrice = money(course.price);
+  const offer = activeOffer(campaign);
+  const base = offer !== null && offer < listPrice ? offer : listPrice;
+  const out = {
+    listPrice,
+    offerPrice: offer !== null && offer < listPrice ? offer : null,
+    offerEndsAt: offer !== null ? campaign.offer_ends_at : null,
+    coupon: null,
+    couponError: null,
+    discount: money(listPrice - base),
+    final: base,
+  };
+  const code = cleanCouponCode(couponCode);
+  if (!code) return out;
+  const { rows } = await db.query('SELECT * FROM lms_coupons WHERE code = $1', [code]);
+  const coupon = rows[0];
+  const problem = await couponProblem(db, coupon, course.id, campaign?.id ?? null);
+  if (problem) return { ...out, couponError: problem };
+  if (base <= 0) return { ...out, couponError: 'এই কোর্স ইতিমধ্যেই ফ্রি।' };
+  const off = coupon.kind === 'percent' ? Math.round(base * Number(coupon.value)) / 100 : money(coupon.value);
+  const final = Math.max(0, money(base - off));
+  return {
+    ...out,
+    coupon: { id: coupon.id, code: coupon.code, kind: coupon.kind, value: money(coupon.value), saved: money(base - final) },
+    discount: money(listPrice - final),
+    final,
+  };
+}
+
+/** What the buyer sees of a quote (no internal ids). */
+export const publicQuote = (q) => ({
+  listPrice: q.listPrice,
+  offerPrice: q.offerPrice,
+  offerEndsAt: q.offerEndsAt,
+  coupon: q.coupon ? { code: q.coupon.code, kind: q.coupon.kind, value: q.coupon.value, saved: q.coupon.saved } : null,
+  couponError: q.couponError,
+  discount: q.discount,
+  final: q.final,
+});
+
+// A campaign can sell its course even if the course is not "on sale" elsewhere
+export const CAMPAIGN_COURSE_SELECT = `
+  SELECT c.*, b.code AS batch_code, to_char(b.start_date, 'YYYY-MM-DD') AS batch_start,
+         (SELECT COUNT(*)::int FROM lms_modules m WHERE m.course_id = c.id) AS days
+    FROM lms_courses c LEFT JOIN fc_batches b ON b.course_id = c.id AND b.is_current AND b.admission_open
+   WHERE c.id = $1`;
+
+/** Is a campaign open for buying right now? (live, inside its dates) */
+export function campaignOpen(campaign, now = new Date()) {
+  if (!campaign || campaign.status !== 'live') return false;
+  if (campaign.starts_at && new Date(campaign.starts_at) > now) return false;
+  if (campaign.ends_at && new Date(campaign.ends_at) <= now) return false;
+  return true;
+}
 
 /** Create the student login (if new) and the enrollment for a paid order. Inside a transaction. */
 async function enrollFromOrder(client, order) {
@@ -181,19 +321,23 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     )).rowCount > 0;
 
   /** Start a purchase. Free courses enroll straight away; paid ones go to shurjoPay. */
-  async function startOrder(req, course, { name, phone, source }) {
+  async function startOrder(req, course, { name, phone, source, campaign = null, couponCode = '' }) {
     if (await alreadyIn(course.id, phone)) {
       throw new HttpError(409, 'এই নম্বরে আগেই এই কোর্সে ভর্তি আছে। লার্নিং পোর্টালে (/learn/) মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।');
     }
-    const price = money(course.price);
+    const quote = await priceQuote(pool, course, { campaign, couponCode });
+    if (quote.couponError && cleanCouponCode(couponCode)) throw new HttpError(400, quote.couponError);
+    const price = quote.final;
     if (price > 0 && !isShurjoPayConfigured()) throw new HttpError(503, 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। সেন্টারে এসে ভর্তি হোন অথবা 01835350647 নম্বরে কল করুন।');
     const token = crypto.randomBytes(24).toString('base64url');
     const { rows } = await pool.query(
-      `INSERT INTO lms_orders (order_id, course_id, name, phone, batch, amount, channel, source, return_token)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      `INSERT INTO lms_orders (order_id, course_id, name, phone, batch, amount, channel, source, return_token,
+                              list_price, discount, campaign_id, coupon_id, coupon_code)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
       [
         `CO${course.id}T${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`.toUpperCase(),
         course.id, name, phone, course.batch_code, price, price > 0 ? 'online' : 'free', source, token,
+        quote.listPrice, quote.discount, campaign?.id ?? null, quote.coupon?.id ?? null, quote.coupon?.code ?? null,
       ]
     );
     const order = rows[0];
@@ -225,15 +369,51 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     res.json({ courses: (await saleCourses()).rows.map(publicSaleCourse), onlinePayment: isShurjoPayConfigured() });
   }));
 
-  app.post('/api/courses/:slug/buy', buyLimiter, wrap(async (req, res) => {
-    const { name, phone, website } = req.body ?? {};
-    if (website) return res.status(201).json({ token: 'x', free: true }); // honeypot
-    const cleanName = String(name ?? '').replace(/\s+/g, ' ').trim();
-    const cleanPhone = normalizePhone(String(phone ?? ''));
+  const buyer = (body) => {
+    const cleanName = String(body?.name ?? '').replace(/\s+/g, ' ').trim();
+    const cleanPhone = normalizePhone(String(body?.phone ?? ''));
     if (cleanName.length < 2 || cleanName.length > 100) throw new HttpError(400, 'সঠিক নাম লিখুন।');
     if (!cleanPhone) throw new HttpError(400, 'সঠিক মোবাইল নম্বর লিখুন (যেমন 01XXXXXXXXX)।');
+    return { name: cleanName, phone: cleanPhone };
+  };
+
+  // Price with a coupon applied (nothing is saved)
+  app.post('/api/courses/:slug/quote', readLimiter, wrap(async (req, res) => {
     const course = await saleCourse(req.params.slug);
-    res.status(201).json(await startOrder(req, course, { name: cleanName, phone: cleanPhone, source: 'web' }));
+    res.json(publicQuote(await priceQuote(pool, course, { couponCode: req.body?.coupon })));
+  }));
+
+  app.post('/api/courses/:slug/buy', buyLimiter, wrap(async (req, res) => {
+    if (req.body?.website) return res.status(201).json({ token: 'x', free: true }); // honeypot
+    const who = buyer(req.body);
+    const course = await saleCourse(req.params.slug);
+    res.status(201).json(await startOrder(req, course, { ...who, source: 'web', couponCode: req.body?.coupon }));
+  }));
+
+  // ----- campaign landing pages (the page itself is served by campaigns.js) -----
+
+  async function campaignForSale(slug) {
+    const { rows } = await pool.query('SELECT * FROM lms_campaigns WHERE slug = $1', [String(slug || '').slice(0, 60)]);
+    const campaign = rows[0];
+    if (!campaignOpen(campaign)) throw new HttpError(404, 'এই অফারটি এখন চালু নেই।');
+    const course = (await pool.query(CAMPAIGN_COURSE_SELECT, [campaign.course_id])).rows[0];
+    if (!course || course.source === 'builtin') throw new HttpError(404, 'এই অফারটি এখন চালু নেই।');
+    if (course.status !== 'published' || !course.batch_code) throw new HttpError(409, 'এই কোর্সে এখন ভর্তি চলছে না। 01835350647 নম্বরে কল করুন।');
+    return { campaign, course };
+  }
+
+  app.post('/api/campaigns/:slug/quote', readLimiter, wrap(async (req, res) => {
+    const { campaign, course } = await campaignForSale(req.params.slug);
+    res.json(publicQuote(await priceQuote(pool, course, { campaign, couponCode: req.body?.coupon })));
+  }));
+
+  app.post('/api/campaigns/:slug/buy', buyLimiter, wrap(async (req, res) => {
+    if (req.body?.website) return res.status(201).json({ token: 'x', free: true }); // honeypot
+    const who = buyer(req.body);
+    const { campaign, course } = await campaignForSale(req.params.slug);
+    // Bought from the Offers page: come back there after paying
+    const source = req.body?.from === 'offers' ? 'offers' : 'web';
+    res.status(201).json(await startOrder(req, course, { ...who, source, campaign, couponCode: req.body?.coupon }));
   }));
 
   // shurjoPay sends the buyer back here (return and cancel) with ?order_id=<sp_order_id>
@@ -245,7 +425,11 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
       const order = rows[0];
       if (!spOrderId || !order) return res.redirect(303, fallback);
       await settleOrder(pool, order).catch((e) => console.error('Course payment verify failed:', e.message));
-      const target = order.source === 'portal' ? `${siteUrl(req)}/learn/#/shop?order=` : `${siteUrl(req)}/#enroll?order=`;
+      const camp = order.campaign_id ? (await pool.query('SELECT slug FROM lms_campaigns WHERE id = $1', [order.campaign_id])).rows[0] : null;
+      const target = order.source === 'portal'
+        ? `${siteUrl(req)}/learn/#/shop?order=`
+        : order.source === 'offers' ? `${siteUrl(req)}/#offers?order=`
+        : camp ? `${siteUrl(req)}/#c/${encodeURIComponent(camp.slug)}?order=` : `${siteUrl(req)}/#enroll?order=`;
       res.redirect(303, `${target}${encodeURIComponent(order.return_token)}`);
     } catch (error) {
       console.error('Course payment return failed:', error);
@@ -317,9 +501,14 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     });
   }));
 
+  app.post('/api/lms/shop/:slug/quote', requireStudent, requireLmsHeader, readLimiter, wrap(async (req, res) => {
+    const course = await saleCourse(req.params.slug);
+    res.json(publicQuote(await priceQuote(pool, course, { couponCode: req.body?.coupon })));
+  }));
+
   app.post('/api/lms/shop/:slug/buy', requireStudent, requireLmsHeader, buyLimiter, wrap(async (req, res) => {
     const course = await saleCourse(req.params.slug);
-    res.status(201).json(await startOrder(req, course, { name: req.student.name, phone: req.student.phone, source: 'portal' }));
+    res.status(201).json(await startOrder(req, course, { name: req.student.name, phone: req.student.phone, source: 'portal', couponCode: req.body?.coupon }));
   }));
 
   // ----- staff -----
@@ -328,12 +517,17 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     id: o.id, orderId: o.order_id, name: o.name, phone: o.phone, batch: o.batch, amount: money(o.amount), channel: o.channel,
     source: o.source, status: o.status, method: o.method, bankTrxId: o.bank_trx_id, message: o.sp_message,
     enrollmentId: o.enrollment_id, recordedBy: o.recorded_by, createdAt: o.created_at, verifiedAt: o.verified_at,
+    listPrice: o.list_price === null ? null : money(o.list_price), discount: money(o.discount ?? 0), couponCode: o.coupon_code, campaign: o.campaign_slug ?? null,
   });
 
   app.get('/api/lms/admin/courses/:id/orders', staffLimiter, requireTrainer, wrap(async (req, res) => {
     const id = Number(req.params.id);
     const [orders, totals] = await Promise.all([
-      pool.query('SELECT * FROM lms_orders WHERE course_id = $1 ORDER BY created_at DESC LIMIT 500', [id]),
+      pool.query(
+        `SELECT o.*, cp.slug AS campaign_slug FROM lms_orders o LEFT JOIN lms_campaigns cp ON cp.id = o.campaign_id
+          WHERE o.course_id = $1 ORDER BY o.created_at DESC LIMIT 500`,
+        [id]
+      ),
       pool.query(
         `SELECT COUNT(*) FILTER (WHERE status = 'paid')::int AS paid, COALESCE(SUM(amount) FILTER (WHERE status = 'paid'), 0)::float AS revenue,
                 COUNT(*) FILTER (WHERE status = 'initiated')::int AS pending FROM lms_orders WHERE course_id = $1`,
@@ -343,7 +537,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     const isAdmin = req.staff?.role === 'admin';
     res.json({
       totals: isAdmin ? totals.rows[0] : { paid: totals.rows[0].paid, pending: totals.rows[0].pending },
-      orders: orders.rows.map((o) => (isAdmin ? publicOrder(o) : { ...publicOrder(o), amount: null })),
+      orders: orders.rows.map((o) => (isAdmin ? publicOrder(o) : { ...publicOrder(o), amount: null, listPrice: null, discount: null })),
       onlinePayment: isShurjoPayConfigured(),
     });
   }));

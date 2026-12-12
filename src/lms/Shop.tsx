@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, ShoppingBag } from 'lucide-react';
 import { hashParams } from '../app/lib/freeCourse';
-import { CourseCard, OrderResultView, taka, type SaleCourse } from '../app/components/OnlineCourses';
+import { BuyDialog, CourseCard, OrderResultView, type SaleCourse } from '../app/components/OnlineCourses';
 import { api, ApiError, bn } from './api';
 import { Spinner } from './ui';
 
@@ -9,7 +9,7 @@ import { Spinner } from './ui';
 export function Shop({ onEnrolled }: { onEnrolled: () => void }) {
   const [courses, setCourses] = useState<SaleCourse[] | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
+  const busy: string | null = null; // buying happens in the dialog
   const [token, setToken] = useState(() => hashParams(window.location.hash).get('order'));
 
   const load = () =>
@@ -25,24 +25,8 @@ export function Shop({ onEnrolled }: { onEnrolled: () => void }) {
     if (token) onEnrolled(); // refresh the dashboard behind the result
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const buy = async (c: SaleCourse) => {
-    if (!window.confirm(c.price > 0 ? `“${c.titleBn}” কোর্সের জন্য ${taka(c.price)} পেমেন্ট করবেন? পেমেন্ট পেজে নিয়ে যাওয়া হবে।` : `“${c.titleBn}” কোর্সে ফ্রি ভর্তি হবেন?`)) return;
-    setBusy(c.slug);
-    setError('');
-    try {
-      const out = await api<{ token: string; checkoutUrl?: string }>(`/shop/${encodeURIComponent(c.slug)}/buy`, { method: 'POST' });
-      if (out.checkoutUrl) {
-        window.location.href = out.checkoutUrl;
-        return;
-      }
-      window.history.replaceState(null, '', `#/shop?order=${out.token}`);
-      setToken(out.token);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'ভর্তি শুরু করা যায়নি।');
-    } finally {
-      setBusy(null);
-    }
-  };
+  const [buying, setBuying] = useState<SaleCourse | null>(null);
+  const buy = (c: SaleCourse) => setBuying(c);
 
   if (token) {
     return (
@@ -89,6 +73,18 @@ export function Shop({ onEnrolled }: { onEnrolled: () => void }) {
         </div>
       )}
       {courses && courses.length > 0 && <p className="text-xs text-ink/50">মোট {bn(courses.length)}টি কোর্স</p>}
+      {buying && (
+        <BuyDialog
+          portal
+          course={buying}
+          onClose={() => setBuying(null)}
+          onDone={(t) => {
+            setBuying(null);
+            window.history.replaceState(null, '', `#/shop?order=${t}`);
+            setToken(t);
+          }}
+        />
+      )}
     </div>
   );
 }
