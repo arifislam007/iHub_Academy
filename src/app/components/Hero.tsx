@@ -70,8 +70,8 @@ export function Hero() {
               transition={{ duration: 0.6, delay: 0.3 }}
               className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap"
             >
-              <a href="#contact" className="brand-button-primary px-7 py-3.5">
-                Enroll Now
+              <a href="/courses" className="brand-button-primary px-7 py-3.5">
+                Explore courses
                 <ArrowRight size={18} />
               </a>
               <a href="/sombhabona_courses.pdf" target="_blank" rel="noreferrer" className="brand-button-secondary px-7 py-3.5">

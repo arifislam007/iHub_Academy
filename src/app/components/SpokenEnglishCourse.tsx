@@ -1,3 +1,4 @@
+import { enquiryHref } from '../lib/siteData';
 import { BookOpen, Mic, Video, MessageCircle, UserCheck, Star, Hammer, CalendarDays, Clock, ArrowRight, GraduationCap, Briefcase, Laptop, School, Building2 } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -133,7 +134,7 @@ export function SpokenEnglishCourse() {
               </div>
 
               <a
-                href="#contact"
+                href={enquiryHref(course.level === 'Full Programme' ? 'spoken-english-full' : `spoken-english-${course.level.toLowerCase()}`)}
                 className={`mt-6 ${course.popular ? 'brand-button-primary' : 'brand-button-secondary'} w-full`}
               >
                 Enroll Now

@@ -1,3 +1,4 @@
+import { enquiryHref } from '../lib/siteData';
 import { ShieldCheck, TrendingUp, Palette, Headphones, Check, Download, ArrowRight, Clock, CalendarDays } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -103,7 +104,7 @@ export function AssetProgram() {
                     {program.schedule}
                   </span>
                 </div>
-                <a href="#contact" className="brand-button-green px-5 py-2.5 text-sm">
+                <a href={enquiryHref(program.title.startsWith('Digital') ? 'digital-marketing-level3' : program.title.startsWith('Graphics') ? 'graphic-design-level3' : 'it-support-level3')} className="brand-button-green px-5 py-2.5 text-sm">
                   Enroll
                   <ArrowRight size={15} />
                 </a>
@@ -123,7 +124,7 @@ export function AssetProgram() {
             Seats are limited for each NSDA batch. Reserve yours today.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <a href="#contact" className="brand-button-primary px-7">
+            <a href="/contact" className="brand-button-primary px-7">
               Enroll Now
               <ArrowRight size={18} />
             </a>

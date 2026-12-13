@@ -404,7 +404,7 @@ export function registerCampaignRoutes(app, { pool, requireAdmin }) {
   // Every campaign running now, for the public Offers page (newest first)
   app.get('/api/campaigns', publicRead, wrap(async (req, res) => {
     const { rows } = await pool.query(
-      `SELECT cp.* FROM lms_campaigns cp JOIN lms_courses c ON c.id = cp.course_id
+      `SELECT cp.*, c.slug AS course_slug FROM lms_campaigns cp JOIN lms_courses c ON c.id = cp.course_id
         WHERE cp.status = 'live' AND (cp.starts_at IS NULL OR cp.starts_at <= NOW()) AND (cp.ends_at IS NULL OR cp.ends_at > NOW())
           AND (c.status = 'published' OR c.source = 'builtin')
         ORDER BY cp.updated_at DESC LIMIT 60`
@@ -423,6 +423,7 @@ export function registerCampaignRoutes(app, { pool, requireAdmin }) {
         endsAt: c.ends_at,
         course: {
           mode: p.course.mode,
+          slug: c.course_slug,
           title: p.course.title,
           titleBn: p.course.titleBn,
           days: p.course.mode === 'free' ? 7 : p.course.days.length,

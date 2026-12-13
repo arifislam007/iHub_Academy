@@ -1,6 +1,8 @@
 import { MapPin, Phone, Clock, Mail, Send, CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { MAP_URL } from '../lib/siteData';
+import { queryParam } from '../lib/router';
 
 export function Contact() {
   const [formData, setFormData] = useState({
@@ -19,6 +21,12 @@ export function Contact() {
   const successTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => () => clearTimeout(successTimer.current), []);
+
+  // "Enroll now" on a course card links here as /contact?course=<value>: pick that course
+  useEffect(() => {
+    const course = queryParam('course');
+    if (course && document.querySelector(`#course option[value="${CSS.escape(course)}"]`)) setFormData((f) => ({ ...f, course }));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +98,7 @@ export function Contact() {
   };
 
   const infoItems = [
-    { icon: MapPin, title: 'Address', lines: ['756 West Sewrapara, Mirpur, Dhaka'] },
+    { icon: MapPin, title: 'Address', lines: ['756 West Sewrapara, Mirpur, Dhaka', 'Open in Google Maps'], href: MAP_URL },
     { icon: Phone, title: 'Phone', lines: ['01835350647'], href: 'tel:01835350647' },
     { icon: Clock, title: 'Office Hours', lines: ['Saturday to Thursday', '9 AM to 6 PM'] },
     { icon: Mail, title: 'Email', lines: ['info@sombhabona.com'], href: 'mailto:info@sombhabona.com' },
@@ -132,7 +140,7 @@ export function Contact() {
                 );
                 const cls = 'flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-ink/8 transition-all hover:ring-shonar/40';
                 return item.href ? (
-                  <a key={item.title} href={item.href} className={`${cls} hover:-translate-y-0.5`}>{body}</a>
+                  <a key={item.title} href={item.href} {...(item.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className={`${cls} hover:-translate-y-0.5`}>{body}</a>
                 ) : (
                   <div key={item.title} className={cls}>{body}</div>
                 );

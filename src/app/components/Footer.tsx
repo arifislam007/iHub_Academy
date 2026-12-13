@@ -1,3 +1,4 @@
+import { MAP_URL } from '../lib/siteData';
 import { Facebook, Instagram, Linkedin, Twitter, Mail, Phone, MapPin, GraduationCap } from 'lucide-react';
 
 // Add each profile URL to show its icon in the footer
@@ -32,11 +33,14 @@ export function Footer() {
           <div>
             <h4 className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-sunrise">Quick Links</h4>
             <ul className="space-y-2.5">
-              <li><a href="#it-courses" className="text-white/70 transition-colors hover:text-white">IT Courses</a></li>
-              <li><a href="#courses" className="text-white/70 transition-colors hover:text-white">Spoken English</a></li>
-              <li><a href="#admission" className="text-white/70 transition-colors hover:text-white">NSDA Program</a></li>
-              <li><a href="#why-us" className="text-white/70 transition-colors hover:text-white">Why Us</a></li>
-              <li><a href="#contact" className="text-white/70 transition-colors hover:text-white">Contact</a></li>
+              <li><a href="/offers" className="text-white/70 transition-colors hover:text-white">Current Offers</a></li>
+              <li><a href="/free-computer" className="text-white/70 transition-colors hover:text-white">Free Computer Course</a></li>
+              <li><a href="/courses" className="text-white/70 transition-colors hover:text-white">IT Courses</a></li>
+              <li><a href="/spoken-english" className="text-white/70 transition-colors hover:text-white">Spoken English</a></li>
+              <li><a href="/nsda" className="text-white/70 transition-colors hover:text-white">NSDA Program</a></li>
+              <li><a href="/about" className="text-white/70 transition-colors hover:text-white">Why Us</a></li>
+              <li><a href="/verify" className="text-white/70 transition-colors hover:text-white">Verify Certificate</a></li>
+              <li><a href="/contact" className="text-white/70 transition-colors hover:text-white">Contact</a></li>
             </ul>
           </div>
 
@@ -46,7 +50,7 @@ export function Footer() {
             <ul className="space-y-3.5">
               <li className="flex items-start gap-3 text-white/70">
                 <MapPin size={18} className="mt-0.5 flex-shrink-0 text-sprout" />
-                <span className="text-sm">Near Metro Pillar 304, Mirpur, Dhaka</span>
+                <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="text-sm transition-colors hover:text-white">Near Metro Pillar 304, Mirpur, Dhaka</a>
               </li>
               <li className="flex items-center gap-3 text-white/70">
                 <Phone size={18} className="flex-shrink-0 text-sprout" />

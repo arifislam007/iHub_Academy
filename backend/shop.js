@@ -369,6 +369,17 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     res.json({ courses: (await saleCourses()).rows.map(publicSaleCourse), onlinePayment: isShurjoPayConfigured() });
   }));
 
+  // One course on sale, for its public page: the day-by-day outline and today's price
+  app.get('/api/courses/:slug', readLimiter, wrap(async (req, res) => {
+    const course = await saleCourse(req.params.slug);
+    const { rows } = await pool.query('SELECT day_no, title_bn, title_en FROM lms_modules WHERE course_id = $1 ORDER BY day_no', [course.id]);
+    res.json({
+      course: { ...publicSaleCourse(course), outline: rows.map((m) => ({ day: m.day_no, titleBn: m.title_bn, title: m.title_en })) },
+      quote: publicQuote(await priceQuote(pool, course, {})),
+      onlinePayment: isShurjoPayConfigured(),
+    });
+  }));
+
   const buyer = (body) => {
     const cleanName = String(body?.name ?? '').replace(/\s+/g, ' ').trim();
     const cleanPhone = normalizePhone(String(body?.phone ?? ''));

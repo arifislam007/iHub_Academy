@@ -29,7 +29,8 @@ type Offer = {
 };
 
 const pageOf = (o: Offer) => (o.course.mode === 'free' ? '#free-computer' : `#c/${o.slug}`);
-const fullUrl = (o: Offer) => `${window.location.origin}/${pageOf(o)}`;
+// Shared links use the clean address (/c/<name>); the site opens it as the same page
+const fullUrl = (o: Offer) => `${window.location.origin}${o.course.mode === 'free' ? '/free-computer' : `/c/${o.slug}`}`;
 
 /** Every running campaign on one page; paid courses can be bought right here. */
 export function OffersPage() {

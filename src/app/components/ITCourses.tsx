@@ -1,6 +1,9 @@
 import { Monitor, TrendingUp, Sparkles, Laptop, Terminal, Award, Container, Cloud, ArrowRight, Clock, MapPin, Flame, FileText, CalendarDays } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { courseHref, enquiryHref, useSiteData } from '../lib/siteData';
+import { queryParam } from '../lib/router';
+import { tk } from './Pricing';
 
 // The "Advanced Courses" menu link jumps to this section with the advanced tab open.
 // The hash covers direct links; the event covers repeat clicks, where the hash doesn't change.
@@ -19,12 +22,17 @@ type Course = {
   schedule?: string;
   icon: typeof Monitor;
   learnMoreHref?: string;
+  /** Picks this course in the enquiry form */
+  enquiry: string;
+  /** Slug of the matching course on the learning portal; while it is on sale, "Enroll" buys it online */
+  saleSlug?: string;
 };
 
 export function ITCourses() {
   const foundationCourses: Course[] = [
     {
       title: 'Graphic Design & Freelancing',
+      enquiry: 'graphic-design',
       description: 'Master Photoshop and design workflows to start freelancing confidently.',
       duration: '2 Months',
       mode: 'Online/Offline',
@@ -32,6 +40,7 @@ export function ITCourses() {
     },
     {
       title: 'Digital Marketing & Freelancing',
+      enquiry: 'digital-marketing',
       description: 'Learn SEO, ads, and social media strategy for business growth and freelancing.',
       duration: '3 Months',
       mode: 'Online/Offline',
@@ -39,6 +48,7 @@ export function ITCourses() {
     },
     {
       title: 'AI Integrated Office Course',
+      enquiry: 'ai-office',
       description: 'Work smarter in Word, Excel, and PowerPoint using AI tools for writing, data, and presentations.',
       duration: '20 Days',
       schedule: '1.5 hrs/class · 3 days/week',
@@ -46,6 +56,8 @@ export function ITCourses() {
     },
     {
       title: 'Basic Computer Operation with IT Support',
+      enquiry: 'basic-computer',
+      saleSlug: 'basic-computer-operation',
       description: 'Build confidence with core computer, internet, and office tasks plus hands-on troubleshooting and system support.',
       duration: '25 Days',
       schedule: '1.5 hrs/class · 6 days/week',
@@ -57,6 +69,7 @@ export function ITCourses() {
   const advancedCourses: Course[] = [
     {
       title: 'Beginner Linux',
+      enquiry: 'linux',
       description: 'Learn Linux fundamentals, shell commands, and server basics through labs.',
       duration: '3 Months',
       mode: 'Online/Offline',
@@ -65,6 +78,7 @@ export function ITCourses() {
     },
     {
       title: 'RHCSA & RHCE Exam Ready Course',
+      enquiry: 'rhcsa-rhce',
       description: 'Structured Red Hat certification prep with guided practice and mock tests.',
       duration: '3 Months',
       mode: 'Offline',
@@ -73,6 +87,7 @@ export function ITCourses() {
     },
     {
       title: 'DevOps & Docker',
+      enquiry: 'devops-docker',
       description: 'Ship faster with CI/CD basics, containers, and practical DevOps workflows.',
       duration: '3 Months',
       mode: 'Online/Offline',
@@ -80,6 +95,7 @@ export function ITCourses() {
     },
     {
       title: 'AWS Cloud for Beginner',
+      enquiry: 'aws-cloud',
       description: 'Get hands-on with EC2, networking, security, and cloud deployment basics.',
       duration: '2 Months',
       mode: 'Online/Offline',
@@ -92,7 +108,10 @@ export function ITCourses() {
     { id: 'advanced', label: 'Advanced & Certification', courses: advancedCourses },
   ] as const;
 
-  const [active, setActive] = useState<(typeof tabs)[number]['id']>('foundation');
+  const { offers, courses: onSale } = useSiteData();
+  const saleOf = (c: Course) => (c.saleSlug ? onSale.find((s) => s.slug === c.saleSlug) : undefined);
+
+  const [active, setActive] = useState<(typeof tabs)[number]['id']>(() => (queryParam('level') === 'advanced' ? 'advanced' : 'foundation'));
   const current = tabs.find((t) => t.id === active)!;
 
   useEffect(() => {
@@ -109,6 +128,14 @@ export function ITCourses() {
     };
   }, []);
 
+  // The chosen level is kept in the address, so Back and shared links open the same tab
+  const choose = (id: (typeof tabs)[number]['id']) => {
+    setActive(id);
+    if (window.location.pathname.replace(/\/+$/, '') === '/courses') {
+      window.history.replaceState(null, '', id === 'advanced' ? '/courses?level=advanced' : '/courses');
+    }
+  };
+
   // WAI-ARIA tabs: arrow keys / Home / End move between tabs
   const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = -1;
@@ -118,7 +145,7 @@ export function ITCourses() {
     else if (e.key === 'End') next = tabs.length - 1;
     if (next < 0) return;
     e.preventDefault();
-    setActive(tabs[next].id);
+    choose(tabs[next].id);
     document.getElementById(`it-tab-${tabs[next].id}`)?.focus();
   };
 
@@ -134,10 +161,12 @@ export function ITCourses() {
           transition={{ duration: 0.6 }}
           className="mb-12 text-center"
         >
-          <span className="pill mb-5 bg-sunrise px-4 py-1.5 text-ink">
-            <Flame size={14} />
-            50% off on selected programs
-          </span>
+          {offers.length > 0 && (
+            <a href="/offers" className="pill mb-5 bg-sunrise px-4 py-1.5 text-ink transition-transform hover:scale-105">
+              <Flame size={14} />
+              Special offers running — see offers
+            </a>
+          )}
           <h2 className="section-title">
             IT & Professional <span className="highlight">Courses</span>
           </h2>
@@ -145,6 +174,17 @@ export function ITCourses() {
             Practical, hands-on training designed for the modern digital workplace.
           </p>
         </motion.div>
+
+        {onSale.length > 0 && (
+          <div className="mb-8 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-sm font-bold text-ink/70">Online admission open:</span>
+            {onSale.map((c) => (
+              <a key={c.slug} href={courseHref(c.slug)} className="font-bangla rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-shonar ring-1 ring-shonar/30 hover:bg-shonar hover:text-white">
+                {c.titleBn}
+              </a>
+            ))}
+          </div>
+        )}
 
         <div className="mb-10 flex justify-center">
           <div role="tablist" aria-label="Course level" className="inline-flex rounded-full bg-white p-1.5 ring-1 ring-ink/8">
@@ -157,7 +197,7 @@ export function ITCourses() {
                 tabIndex={active === tab.id ? 0 : -1}
                 onKeyDown={(e) => onTabKeyDown(e, index)}
                 aria-selected={active === tab.id}
-                onClick={() => setActive(tab.id)}
+                onClick={() => choose(tab.id)}
                 className={`relative rounded-full px-5 py-2.5 text-sm font-bold transition-colors sm:px-7 ${
                   active === tab.id ? 'text-white' : 'text-ink/70 hover:text-shonar'
                 }`}
@@ -188,7 +228,9 @@ export function ITCourses() {
             transition={{ duration: 0.3 }}
             className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4"
           >
-            {current.courses.map((course) => (
+            {current.courses.map((course) => {
+              const sale = saleOf(course);
+              return (
               <div
                 key={course.title}
                 className="surface-card group flex flex-col p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-shonar/40"
@@ -219,10 +261,17 @@ export function ITCourses() {
                 )}
 
                 <div className="mt-6 flex items-center justify-between border-t border-ink/10 pt-4">
-                  <a href="#contact" className="inline-flex items-center gap-1.5 text-sm font-bold text-shonar transition-all group-hover:gap-2.5">
-                    Enroll now
-                    <ArrowRight size={16} />
-                  </a>
+                  {sale ? (
+                    <a href={courseHref(sale.slug)} className="inline-flex items-center gap-1.5 text-sm font-bold text-shonar transition-all group-hover:gap-2.5">
+                      Enroll online · <span className="font-bangla">{tk(sale.price)}</span>
+                      <ArrowRight size={16} />
+                    </a>
+                  ) : (
+                    <a href={enquiryHref(course.enquiry)} className="inline-flex items-center gap-1.5 text-sm font-bold text-shonar transition-all group-hover:gap-2.5">
+                      Enroll now
+                      <ArrowRight size={16} />
+                    </a>
+                  )}
                   {course.learnMoreHref && (
                     <a
                       href={course.learnMoreHref}
@@ -234,7 +283,8 @@ export function ITCourses() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </motion.div>
         </AnimatePresence>
       </div>
