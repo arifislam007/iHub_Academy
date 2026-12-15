@@ -13,6 +13,8 @@ import { registerCourseRoutes, COURSE_CONTENT_PATH } from './courses.js';
 import { registerShopRoutes, SHOP_SCHEMA_SQL } from './shop.js';
 import { registerCampaignRoutes, seedFreeCampaign, CAMPAIGN_CONTENT_PATH } from './campaigns.js';
 import { registerRegistrationRoutes } from './registrations.js';
+import { MAILER_SCHEMA, registerEmailRoutes } from './mailer.js';
+import { registerStudentAccountRoutes } from './students.js';
 import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
@@ -232,11 +234,17 @@ const lmsAuth = registerLmsRoutes(app, { pool, requireStaff: requireTrainer });
 // Buying courses (website + student portal), shurjoPay, automatic enrollment
 registerShopRoutes(app, { pool, ...lmsAuth, requireAdmin, requireTrainer });
 
+// Student sign-up, "Forgot PIN", profile picture and email
+registerStudentAccountRoutes(app, { pool, ...lmsAuth });
+
 // Campaign landing pages and coupons (admins)
 registerCampaignRoutes(app, { pool, requireAdmin });
 
 // All sign-ups from every course and batch (staff Registrations page)
 registerRegistrationRoutes(app, { pool, requireAdmin });
+
+// Outgoing email (SMTP) settings, test and log — admins only
+registerEmailRoutes(app, { pool, requireAdmin, limiter: rateLimit({ windowMs: 15 * 60 * 1000, limit: 200, standardHeaders: 'draft-7', legacyHeaders: false }) });
 
 // Staff-made courses: days, guided lab/practice text, question bank, students
 registerCourseRoutes(app, { pool, requireAdmin, requireTrainer });
@@ -273,6 +281,7 @@ app.use((err, req, res, next) => {
 
     await waitForDatabase();
     // Create campaign tables on existing databases too (init.sql only runs on a fresh volume)
+    await pool.query(MAILER_SCHEMA);
     await pool.query(FC_SCHEMA_SQL);
     await pool.query(LMS_SCHEMA_SQL);
     await pool.query(STAFF_SCHEMA_SQL);

@@ -8,21 +8,16 @@ import {
   type Attempt, type Enrollment, type Me, type ModuleOverview,
 } from './api';
 import { Chip, DayIcon, greeting, pct, ProgressBar, ProgressRing } from './ui';
+import { LearningOverview } from './MyLearning';
 
 export function Dashboard({ me, onChanged }: { me: Me; onChanged: () => void }) {
-  if (!me.enrollments.length) {
-    return (
-      <div className="surface-card mx-auto max-w-xl p-8 text-center">
-        <p className="text-lg font-semibold">আপনার কোনো সক্রিয় কোর্স নেই।</p>
-        <p className="mt-2 text-ink/70">নতুন কোর্সে ভর্তি হতে “আরও কোর্স” দেখুন, অথবা সেন্টারে যোগাযোগ করুন।</p>
-        <a href="#/shop" className="brand-button-primary mt-5">আরও কোর্স</a>
-      </div>
-    );
-  }
   return (
     <div className="space-y-10">
+      <LearningOverview me={me} />
       {me.enrollments.map((e) => (
-        <CourseSection key={e.enrollmentId} name={me.student.name} enrollment={e} onChanged={onChanged} />
+        <div key={e.enrollmentId} id={`course-${e.enrollmentId}`} className="scroll-mt-20">
+          <CourseSection name={me.student.name} enrollment={e} onChanged={onChanged} />
+        </div>
       ))}
     </div>
   );

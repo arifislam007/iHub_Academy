@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  BookCopy, CalendarDays, Megaphone, TicketPercent, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
+  AtSign, BookCopy, CalendarDays, Megaphone, TicketPercent, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
 } from 'lucide-react';
 import { staffApi, STAFF_EXPIRED, type Role, type StaffUser } from './api';
 import { StaffLogin } from './Login';
@@ -15,8 +15,9 @@ import { Coupons } from './pages/Coupons';
 import { Contacts } from './pages/Contacts';
 import { StaffUsers } from './pages/StaffUsers';
 import { Account } from './pages/Account';
+import { EmailSettings } from './pages/EmailSettings';
 
-type PageId = 'campaigns' | 'coupons' | 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'account';
+type PageId = 'campaigns' | 'coupons' | 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'email' | 'account';
 
 const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typeof LayoutDashboard; roles: Role[]; group: string }[] = [
   { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard, roles: ['admin', 'trainer'], group: '' },
@@ -30,6 +31,7 @@ const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typ
   { id: 'coupons', label: 'Coupons', title: 'Coupons & offers', hint: 'Discount codes: % or taka off, dates, uses and which courses or campaigns', icon: TicketPercent, roles: ['admin'], group: 'Marketing' },
   { id: 'contacts', label: 'Contact messages', title: 'Contact messages', hint: 'Messages sent from the website contact form', icon: Mail, roles: ['admin'], group: 'Website' },
   { id: 'staff', label: 'Staff accounts', title: 'Staff accounts', hint: 'Who can sign in to this portal', icon: ShieldCheck, roles: ['admin'], group: 'Settings' },
+  { id: 'email', label: 'Email (SMTP)', title: 'Email (SMTP)', hint: 'Mail server for purchase confirmations, login details and PINs sent to students', icon: AtSign, roles: ['admin'], group: 'Settings' },
   { id: 'account', label: 'My account', title: 'My account', hint: 'Change your password', icon: KeyRound, roles: ['admin', 'trainer'], group: 'Settings' },
 ];
 
@@ -191,6 +193,7 @@ export function AdminApp() {
           {current.id === 'coupons' && <Coupons />}
           {current.id === 'contacts' && <Contacts />}
           {current.id === 'staff' && <StaffUsers me={user} />}
+          {current.id === 'email' && <EmailSettings />}
           {current.id === 'account' && <Account user={user} />}
         </main>
       </div>

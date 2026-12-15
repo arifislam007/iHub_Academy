@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import { createPayment, verifyPayment, isShurjoPayConfigured, SP_CODES } from './shurjopay.js';
 import { currentBatch, batchByCode } from './batches.js';
+import { cleanEmail, sendMail, freeRegistrationMail } from './mailer.js';
 
 export const FC_CONFIG = {
   batch: process.env.FC_BATCH || '2026-12-17', // batch start (orientation) date, YYYY-MM-DD
@@ -138,6 +139,24 @@ async function seatsTaken(db, batch) {
   return rows[0].n;
 }
 
+/** Confirmation email for a free-course registration (when it has an email). Never throws. */
+async function mailRegistration(pool, registrationId, { paid, amount = 0 }) {
+  try {
+    const { rows } = await pool.query('SELECT * FROM fc_registrations WHERE id = $1', [registrationId]);
+    const reg = rows[0];
+    if (!reg?.email) return false;
+    const b = await batchByCode(pool, reg.batch).catch(() => null);
+    return await sendMail(pool, {
+      to: reg.email,
+      kind: paid ? 'free-paid' : 'free-registered',
+      ...freeRegistrationMail({ name: reg.name, regNo: regNo(reg.id), batch: reg.batch, startDate: b?.startDate ?? null, paid, amount }),
+    });
+  } catch (error) {
+    console.error('Registration email failed:', error.message);
+    return false;
+  }
+}
+
 const STATUS_TO_OUTCOME = { paid: 'paid', initiated: 'pending', cancelled: 'cancelled', failed: 'failed' };
 
 /**
@@ -198,6 +217,10 @@ async function settlePayment(pool, payment) {
       );
     }
     await client.query('COMMIT');
+    if (status === 'paid' && updated.rowCount) {
+      // After the commit, so a slow mail server never holds the payment open
+      mailRegistration(pool, payment.registration_id, { paid: true, amount: Number(payment.amount) });
+    }
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -368,7 +391,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
   });
 
   app.post('/api/free-course/register', registerLimiter, async (req, res) => {
-    const { name, phone, location, payNow, certificate, website } = req.body ?? {};
+    const { name, phone, location, payNow, certificate, website, email } = req.body ?? {};
 
     // Honeypot: pretend success so bots don't learn they were filtered
     if (website) return res.status(201).json({ success: true, regNo: 'FC-00000' });
@@ -379,6 +402,10 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
     if (!cleanName || cleanName.length < 2) return res.status(400).json({ error: 'সঠিক নাম লিখুন।' });
     if (!cleanPhone) return res.status(400).json({ error: 'সঠিক মোবাইল নম্বর লিখুন (যেমন 01XXXXXXXXX)।' });
     if (!cleanLocation) return res.status(400).json({ error: 'আপনার এলাকা নির্বাচন করুন।' });
+    // Optional: confirmation (and later the portal login) is emailed here
+    const rawEmail = String(email ?? '').trim();
+    const cleanMail = rawEmail ? cleanEmail(rawEmail) : null;
+    if (rawEmail && !cleanMail) return res.status(400).json({ error: 'সঠিক ইমেইল ঠিকানা লিখুন, অথবা ঘরটি খালি রাখুন।' });
 
     const wantsCertificate = certificate === true;
     const wantsToPay = payNow === true;
@@ -412,11 +439,11 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
         }
       } else {
         const created = await client.query(
-          `INSERT INTO fc_registrations (name, phone, location, batch, batch_no, wants_certificate)
-                VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO fc_registrations (name, phone, location, batch, batch_no, wants_certificate, email)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
            ON CONFLICT (batch, phone) DO NOTHING
            RETURNING *`,
-          [cleanName, cleanPhone, cleanLocation, batch.code, batch.batchNo, wantsCertificate]
+          [cleanName, cleanPhone, cleanLocation, batch.code, batch.batchNo, wantsCertificate, cleanMail]
         );
         if (created.rows[0]) {
           registration = { ...created.rows[0], inserted: true };
@@ -431,6 +458,8 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
 
       if (!wantsToPay) {
         await client.query('COMMIT');
+        // Only a new registration: an existing one keeps the details it was made with
+        if (registration.inserted && cleanMail) mailRegistration(pool, registration.id, { paid: false });
         return res.status(registration.inserted ? 201 : 200).json({
           success: true,
           regNo: regNo(registration.id),

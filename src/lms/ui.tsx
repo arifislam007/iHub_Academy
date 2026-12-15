@@ -1,5 +1,5 @@
 // Small shared UI pieces for the student LMS.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BookOpen, Cloud, Cpu, FileText, Keyboard, Languages, Mail, Monitor, type LucideIcon } from 'lucide-react';
 import { bn } from './api';
 
@@ -81,5 +81,20 @@ export function Spinner({ label = 'লোড হচ্ছে' }: { label?: strin
     <div className="flex justify-center py-24 text-shonar">
       <span className="h-10 w-10 animate-spin rounded-full border-4 border-shonar/20 border-t-shonar" role="status" aria-label={label} />
     </div>
+  );
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+/** Profile picture, or the initials when there is none. */
+export function Avatar({ name, photoUrl, size = 'h-11 w-11', text = '' }: { name: string; photoUrl: string | null; size?: string; text?: string }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [photoUrl]);
+  return photoUrl && !broken ? (
+    <img src={photoUrl} alt="" onError={() => setBroken(true)} className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white`} />
+  ) : (
+    <span className={`${size} ${text} flex shrink-0 items-center justify-center rounded-full bg-shonar font-bold text-white`} aria-hidden="true">
+      {initials(name)}
+    </span>
   );
 }

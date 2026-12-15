@@ -17,9 +17,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { FC_CONFIG, normalizePhone, regNo, issueCertificate, issueEnrollmentCertificate, CertificateError, todayInDhaka } from './freeCourse.js';
+import { FC_CONFIG, normalizePhone, regNo, issueCertificate, issueEnrollmentCertificate, CertificateError, todayInDhaka, siteUrl } from './freeCourse.js';
 import { sha256, hashSecret, checkSecret, readCookie, makeCookie, HttpError } from './authUtil.js';
 import { courseCurrentBatch, courseBatch } from './batches.js';
+import { cleanEmail, maskEmail, sendMail, enrolledMail, pinByStaffMail, portalUrl } from './mailer.js';
 
 export const LMS_RULES = {
   courseFiles: ['basic-computer-7d.json'],
@@ -203,6 +204,15 @@ ALTER TABLE lms_modules ADD COLUMN IF NOT EXISTS content_updated_at TIMESTAMPTZ;
 ALTER TABLE lms_enrollments ADD COLUMN IF NOT EXISTS withdrawn_at TIMESTAMPTZ;
 ALTER TABLE lms_enrollments ADD COLUMN IF NOT EXISTS withdrawn_by VARCHAR(100);
 ALTER TABLE lms_enrollments ADD COLUMN IF NOT EXISTS withdraw_reason VARCHAR(300);
+
+-- Student accounts: email login, profile picture, PIN sent by email (old PIN works until the new one is used)
+ALTER TABLE lms_students ADD COLUMN IF NOT EXISTS email VARCHAR(254);
+ALTER TABLE lms_students ADD COLUMN IF NOT EXISTS photo_file VARCHAR(80);
+ALTER TABLE lms_students ADD COLUMN IF NOT EXISTS pending_pin_hash VARCHAR(200);
+ALTER TABLE lms_students ADD COLUMN IF NOT EXISTS pending_pin_expires TIMESTAMPTZ;
+ALTER TABLE lms_students ADD COLUMN IF NOT EXISTS signed_up_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX IF NOT EXISTS lms_students_email_key ON lms_students (lower(email)) WHERE email IS NOT NULL;
+ALTER TABLE fc_registrations ADD COLUMN IF NOT EXISTS email VARCHAR(254);
 `;
 
 // ---------- helpers ----------
@@ -646,8 +656,22 @@ async function enrollmentOverview(pool, enrollment) {
     };
   });
   const c = cert.rows[0];
+  // Whole-course progress: lesson items ticked plus quizzes handed in
+  const itemsDone = modules.reduce((n, m) => n + m.progress.done, 0);
+  const itemsTotal = modules.reduce((n, m) => n + m.progress.total, 0);
+  const quizzesTotal = modules.filter((m) => m.quiz.questions > 0 && m.quiz.kind !== 'none').length;
+  const quizzesDone = modules.filter((m) => m.quiz.score !== null).length;
+  const parts = itemsTotal + quizzesTotal;
   return {
     enrollmentId: enrollment.id,
+    summary: {
+      itemsDone,
+      itemsTotal,
+      quizzesDone,
+      quizzesTotal,
+      percent: parts ? Math.min(100, Math.round(((itemsDone + quizzesDone) / parts) * 100)) : 0,
+      completed: Boolean(c && !c.revoked),
+    },
     course: { slug: enrollment.slug, title: enrollment.title, titleBn: enrollment.title_bn },
     batch: enrollment.batch,
     regNo: enrollment.registration_id ? regNo(enrollment.registration_id) : null,
@@ -719,7 +743,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       if (!token || token.length > 100) return res.status(401).json({ error: 'লগইন করুন।' });
       const tokenHash = sha256(token);
       const { rows } = await pool.query(
-        `SELECT st.id, st.name, st.phone FROM lms_sessions s JOIN lms_students st ON st.id = s.student_id
+        `SELECT st.id, st.name, st.phone, st.email, st.photo_file, st.created_at FROM lms_sessions s JOIN lms_students st ON st.id = s.student_id
           WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
         [tokenHash]
       );
@@ -789,18 +813,29 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   // ---------- student: auth ----------
 
   app.post('/api/lms/login', loginLimiter, requireLmsHeader, wrap(async (req, res) => {
-    const phone = normalizePhone(req.body?.phone);
+    // Log in with the mobile number or the email address, plus the PIN
+    const id = String(req.body?.login ?? req.body?.phone ?? '').trim();
+    const email = id.includes('@') ? cleanEmail(id) : null;
+    const phone = email ? null : normalizePhone(id.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))));
     const pin = typeof req.body?.pin === 'string' ? req.body.pin.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim() : '';
-    const invalid = new HttpError(401, 'মোবাইল নম্বর বা PIN সঠিক নয়।');
-    if (!phone || !/^\d{4,8}$/.test(pin)) throw invalid;
+    const invalid = new HttpError(401, 'মোবাইল নম্বর/ইমেইল বা PIN সঠিক নয়।');
+    if ((!phone && !email) || !/^\d{4,8}$/.test(pin)) throw invalid;
 
-    const { rows } = await pool.query('SELECT * FROM lms_students WHERE phone = $1', [phone]);
+    const { rows } = email
+      ? await pool.query('SELECT * FROM lms_students WHERE lower(email) = $1', [email])
+      : await pool.query('SELECT * FROM lms_students WHERE phone = $1', [phone]);
     const student = rows[0];
     if (student?.locked_until && new Date(student.locked_until) > new Date()) {
       throw new HttpError(429, `অনেকবার ভুল PIN দেওয়া হয়েছে। ${toBn(LMS_RULES.lockMinutes)} মিনিট পর আবার চেষ্টা করুন অথবা সেন্টারে যোগাযোগ করুন।`);
     }
     // Always run the hash so a wrong phone and a wrong PIN take the same time
-    const ok = await checkPin(pin, student?.pin_hash);
+    let ok = await checkPin(pin, student?.pin_hash);
+    // A PIN sent by "Forgot PIN" works until it expires; using it makes it the PIN
+    const pendingOk = !ok && student?.pending_pin_hash && new Date(student.pending_pin_expires) > new Date() && (await checkPin(pin, student.pending_pin_hash));
+    if (pendingOk) {
+      await pool.query('UPDATE lms_students SET pin_hash = pending_pin_hash, pending_pin_hash = NULL, pending_pin_expires = NULL, updated_at = NOW() WHERE id = $1', [student.id]);
+      ok = true;
+    }
     if (!student || !ok) {
       if (student) {
         await pool.query(
@@ -813,11 +848,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       }
       throw invalid;
     }
-    const active = await pool.query(
-      `SELECT 1 FROM lms_enrollments WHERE student_id = $1 AND status NOT IN ('suspended', 'withdrawn') LIMIT 1`,
-      [student.id]
-    );
-    if (!active.rows[0]) throw new HttpError(403, 'আপনার কোনো সক্রিয় কোর্স নেই। সেন্টারে যোগাযোগ করুন।');
+    // Students without a running course can still log in: to buy one, or to see past certificates
 
     const token = crypto.randomBytes(32).toString('base64url');
     const maxAge = LMS_RULES.sessionDays * 24 * 3600;
@@ -850,9 +881,29 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     );
     const enrollments = [];
     for (const e of rows) enrollments.push(await enrollmentOverview(pool, e));
+    // Every certificate earned, including courses that are no longer running
+    const certs = await pool.query(
+      `SELECT fc.certificate_no, fc.issued_at, c.title, c.title_bn
+         FROM fc_certificates fc
+         JOIN lms_enrollments e ON e.id = fc.enrollment_id OR (fc.registration_id IS NOT NULL AND e.registration_id = fc.registration_id)
+         JOIN lms_courses c ON c.id = e.course_id
+        WHERE e.student_id = $1 AND NOT fc.revoked
+        ORDER BY fc.issued_at DESC`,
+      [req.student.id]
+    ).catch(() => ({ rows: [] }));
+    const seen = new Set();
     res.json({
-      student: { name: req.student.name, phone: maskPhone(req.student.phone) },
+      student: {
+        name: req.student.name,
+        phone: maskPhone(req.student.phone),
+        email: req.student.email ?? null,
+        photoUrl: req.student.photo_file ? `/api/lms/me/photo?v=${req.student.photo_file.slice(0, 8)}` : null,
+        memberSince: req.student.created_at,
+      },
       enrollments,
+      certificates: certs.rows
+        .filter((r) => !seen.has(r.certificate_no) && seen.add(r.certificate_no))
+        .map((r) => ({ certificateNo: r.certificate_no, issuedAt: r.issued_at, course: { title: r.title, titleBn: r.title_bn } })),
     });
   }));
 
@@ -1521,6 +1572,13 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       pin = generatePin();
       await client.query('UPDATE lms_students SET pin_hash = $2 WHERE id = $1', [student.id, await hashPin(pin)]);
     }
+    // The registration's email becomes the login's email when the login has none yet
+    const regEmail = cleanEmail(reg.email);
+    if (regEmail && !student.email) {
+      const taken = await client.query('SELECT 1 FROM lms_students WHERE lower(email) = $1 AND id <> $2', [regEmail, student.id]);
+      if (!taken.rows[0]) await client.query('UPDATE lms_students SET email = $2 WHERE id = $1', [student.id, regEmail]);
+    }
+    const mailTo = student.email || regEmail || null;
     const enr = await client.query(
       `INSERT INTO lms_enrollments (student_id, course_id, registration_id, batch)
             VALUES ($1, $2, $3, $4)
@@ -1530,7 +1588,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     const enrollmentId =
       enr.rows[0]?.id ??
       (await client.query('SELECT id FROM lms_enrollments WHERE registration_id = $1', [reg.id])).rows[0]?.id;
-    return { registrationId: reg.id, regNo: regNo(reg.id), name: reg.name, phone: reg.phone, studentId: student.id, enrollmentId, pin };
+    return { registrationId: reg.id, regNo: regNo(reg.id), name: reg.name, phone: reg.phone, studentId: student.id, enrollmentId, pin, batch: reg.batch, mailTo, studentEmail: student.email || null };
   }
 
   app.post(`${admin}/enroll`, ...staff, wrap(async (req, res) => {
@@ -1554,6 +1612,19 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
         client.release();
       }
     }
+    // Login details by email, after the enrollments are saved
+    const portal = portalUrl(siteUrl(req));
+    for (const r of results) {
+      if (r.mailTo) {
+        r.emailed = await sendMail(pool, {
+          to: r.mailTo,
+          kind: 'enrolled',
+          ...enrolledMail({ name: r.name, courseTitle: course.title_bn || course.title, batch: r.batch, login: { phone: r.phone, email: r.studentEmail || r.mailTo, pin: r.pin, portalUrl: portal } }),
+        });
+      }
+      delete r.mailTo;
+      delete r.studentEmail;
+    }
     res.json({ enrolled: results, errors });
   }));
 
@@ -1563,12 +1634,16 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
     const pin = generatePin();
     const { rows } = await pool.query(
       `UPDATE lms_students SET pin_hash = $2, failed_logins = 0, locked_until = NULL, updated_at = NOW()
-        WHERE id = $1 RETURNING id, name, phone`,
+        WHERE id = $1 RETURNING id, name, phone, email`,
       [id, await hashPin(pin)]
     );
     if (!rows[0]) throw new HttpError(404, 'Student not found');
     await pool.query('DELETE FROM lms_sessions WHERE student_id = $1', [id]);
-    res.json({ ...rows[0], pin });
+    const st = rows[0];
+    const emailed = st.email
+      ? await sendMail(pool, { to: st.email, kind: 'pin-staff', ...pinByStaffMail({ name: st.name, pin, phone: st.phone, email: st.email, portalUrl: portalUrl(siteUrl(req)) }) })
+      : false;
+    res.json({ id: st.id, name: st.name, phone: st.phone, pin, emailed, email: st.email ? maskEmail(st.email) : null });
   }));
 
   app.put(`${admin}/schedule`, ...staff, wrap(async (req, res) => {

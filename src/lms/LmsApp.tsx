@@ -9,7 +9,7 @@ import { QuizRunner } from './QuizRunner';
 import { ResultView } from './ResultView';
 import { Profile } from './Profile';
 import { Shop } from './Shop';
-import { Spinner } from './ui';
+import { Avatar, Spinner } from './ui';
 
 type Route = { name: 'home' } | { name: 'day'; id: number } | { name: 'quiz'; id: number } | { name: 'result'; id: number } | { name: 'profile' } | { name: 'shop' };
 
@@ -27,9 +27,6 @@ const NAV = [
   { href: '#/profile', label: 'প্রোফাইল ও ফলাফল', short: 'প্রোফাইল', icon: UserRound, match: (r: Route) => r.name === 'profile' },
 ];
 
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
-}
 
 export function LmsApp() {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
@@ -124,12 +121,10 @@ export function LmsApp() {
           </a>
 
           <div className="mx-4 flex items-center gap-3 rounded-2xl bg-mint p-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shonar font-bold text-white">
-              {initials(me.student.name)}
-            </span>
+            <Avatar name={me.student.name} photoUrl={me.student.photoUrl} />
             <span className="min-w-0">
               <span className="block truncate font-semibold">{me.student.name}</span>
-              <span className="block text-xs text-ink/60">{me.student.phone}</span>
+              <span className="block truncate text-xs text-ink/60">{me.student.email || me.student.phone}</span>
             </span>
           </div>
 
@@ -177,9 +172,9 @@ export function LmsApp() {
             {focusMode ? (
               <span className="truncate text-sm text-ink/60">{me.student.name}</span>
             ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-shonar text-sm font-bold text-white" aria-hidden="true">
-                {initials(me.student.name)}
-              </span>
+              <a href="#/profile" aria-label="প্রোফাইল">
+                <Avatar name={me.student.name} photoUrl={me.student.photoUrl} size="h-9 w-9" text="text-sm" />
+              </a>
             )}
           </div>
         </header>
@@ -189,7 +184,7 @@ export function LmsApp() {
           {route.name === 'day' && <DayView key={route.id} moduleId={route.id} me={me} />}
           {route.name === 'quiz' && <QuizRunner attemptId={route.id} me={me} />}
           {route.name === 'result' && <ResultView attemptId={route.id} me={me} />}
-          {route.name === 'profile' && <Profile me={me} onLogout={logout} />}
+          {route.name === 'profile' && <Profile me={me} onLogout={logout} onChanged={loadMe} />}
           {route.name === 'shop' && <Shop onEnrolled={loadMe} />}
         </main>
       </div>
@@ -197,7 +192,7 @@ export function LmsApp() {
       {/* Phone bottom tab bar */}
       {!focusMode && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="মেনু">
-          <div className="grid grid-cols-3">
+          <div className="grid grid-cols-4">
             {NAV.map((n) => {
               const active = n.match(route);
               return (

@@ -12,6 +12,7 @@ import { createPayment, verifyPayment, isShurjoPayConfigured, SP_CODES } from '.
 import { normalizePhone, siteUrl, returnBaseUrl } from './freeCourse.js';
 import { hashSecret, HttpError } from './authUtil.js';
 import { generatePin } from './lms.js';
+import { cleanEmail, maskEmail, sendMail, purchaseMail, portalUrl } from './mailer.js';
 
 export const SHOP_SCHEMA_SQL = `
 ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS price NUMERIC(10, 2) NOT NULL DEFAULT 0;
@@ -49,6 +50,11 @@ CREATE INDEX IF NOT EXISTS idx_lms_orders_phone ON lms_orders(phone);
 -- Certificates for any course: free-course ones keep registration_id, others use enrollment_id
 ALTER TABLE fc_certificates ALTER COLUMN registration_id DROP NOT NULL;
 ALTER TABLE fc_certificates ADD COLUMN IF NOT EXISTS enrollment_id INT UNIQUE REFERENCES lms_enrollments(id) ON DELETE SET NULL;
+
+-- Confirmation email for an order: the buyer's address, when it was sent, and whether the first PIN went in it
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS email VARCHAR(254);
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS mail_sent_at TIMESTAMPTZ;
+ALTER TABLE lms_orders ADD COLUMN IF NOT EXISTS pin_emailed BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Campaign landing pages: one template, content + sections in JSON, linked to one course
 CREATE TABLE IF NOT EXISTS lms_campaigns (
@@ -231,6 +237,66 @@ async function enrollFromOrder(client, order) {
   return enr.rows[0].id;
 }
 
+/**
+ * After an order is paid: email the confirmation (once). A brand-new student gets their first PIN in it,
+ * and the email becomes their login email. If the mail fails, the PIN is taken back so the
+ * order page can show one instead.
+ */
+export async function notifyPaidOrder(pool, orderId) {
+  const claim = await pool.query(
+    `UPDATE lms_orders SET mail_sent_at = NOW() WHERE id = $1 AND status = 'paid' AND email IS NOT NULL AND mail_sent_at IS NULL RETURNING *`,
+    [orderId]
+  );
+  const order = claim.rows[0];
+  if (!order) return false;
+  const course = (await pool.query('SELECT title, title_bn FROM lms_courses WHERE id = $1', [order.course_id])).rows[0];
+  let pin = null;
+  let student = null;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    student = (await client.query('SELECT * FROM lms_students WHERE phone = $1 FOR UPDATE', [order.phone])).rows[0];
+    const fresh = (await client.query('SELECT pin_issued FROM lms_orders WHERE id = $1 FOR UPDATE', [order.id])).rows[0];
+    if (student && !student.pin_hash && !fresh.pin_issued) {
+      pin = generatePin();
+      const free = !(await client.query('SELECT 1 FROM lms_students WHERE lower(email) = $1 AND id <> $2', [order.email, student.id])).rows[0];
+      await client.query(
+        `UPDATE lms_students SET pin_hash = $2, email = COALESCE(email, $3), updated_at = NOW() WHERE id = $1`,
+        [student.id, await hashSecret(pin), free ? order.email : null]
+      );
+      await client.query('UPDATE lms_orders SET pin_issued = TRUE, pin_emailed = TRUE WHERE id = $1', [order.id]);
+      if (free && !student.email) student.email = order.email;
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    await pool.query('UPDATE lms_orders SET mail_sent_at = NULL WHERE id = $1', [order.id]).catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+  const sent = await sendMail(pool, {
+    to: order.email,
+    kind: 'purchase',
+    ...purchaseMail({
+      name: order.name,
+      courseTitle: course?.title_bn || course?.title || '',
+      batch: order.batch,
+      amount: money(order.amount),
+      orderId: order.order_id,
+      login: { phone: order.phone, email: student?.email ?? null, pin, portalUrl: portalUrl() },
+    }),
+  });
+  if (!sent) {
+    await pool.query('UPDATE lms_orders SET mail_sent_at = NULL WHERE id = $1', [order.id]);
+    if (pin) {
+      await pool.query('UPDATE lms_orders SET pin_issued = FALSE, pin_emailed = FALSE WHERE id = $1', [order.id]);
+      await pool.query('UPDATE lms_students SET pin_hash = NULL WHERE id = $1', [student.id]);
+    }
+  }
+  return sent;
+}
+
 /** Mark an order paid (free / cash / verified online) and enroll the student. Idempotent. */
 export async function completeOrder(pool, orderId, fields = {}) {
   const client = await pool.connect();
@@ -248,6 +314,8 @@ export async function completeOrder(pool, orderId, fields = {}) {
     }
     const enrollmentId = order.enrollment_id ?? (await enrollFromOrder(client, order));
     await client.query('COMMIT');
+    // Outside the transaction: a slow mail server must not hold the order locked
+    await notifyPaidOrder(pool, order.id).catch((e) => console.error('Order email failed:', e.message));
     return enrollmentId;
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
@@ -321,7 +389,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     )).rowCount > 0;
 
   /** Start a purchase. Free courses enroll straight away; paid ones go to shurjoPay. */
-  async function startOrder(req, course, { name, phone, source, campaign = null, couponCode = '' }) {
+  async function startOrder(req, course, { name, phone, email = null, source, campaign = null, couponCode = '' }) {
     if (await alreadyIn(course.id, phone)) {
       throw new HttpError(409, 'এই নম্বরে আগেই এই কোর্সে ভর্তি আছে। লার্নিং পোর্টালে (/learn/) মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।');
     }
@@ -332,12 +400,12 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     const token = crypto.randomBytes(24).toString('base64url');
     const { rows } = await pool.query(
       `INSERT INTO lms_orders (order_id, course_id, name, phone, batch, amount, channel, source, return_token,
-                              list_price, discount, campaign_id, coupon_id, coupon_code)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+                              list_price, discount, campaign_id, coupon_id, coupon_code, email)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *`,
       [
         `CO${course.id}T${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`.toUpperCase(),
         course.id, name, phone, course.batch_code, price, price > 0 ? 'online' : 'free', source, token,
-        quote.listPrice, quote.discount, campaign?.id ?? null, quote.coupon?.id ?? null, quote.coupon?.code ?? null,
+        quote.listPrice, quote.discount, campaign?.id ?? null, quote.coupon?.id ?? null, quote.coupon?.code ?? null, email,
       ]
     );
     const order = rows[0];
@@ -385,7 +453,11 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     const cleanPhone = normalizePhone(String(body?.phone ?? ''));
     if (cleanName.length < 2 || cleanName.length > 100) throw new HttpError(400, 'সঠিক নাম লিখুন।');
     if (!cleanPhone) throw new HttpError(400, 'সঠিক মোবাইল নম্বর লিখুন (যেমন 01XXXXXXXXX)।');
-    return { name: cleanName, phone: cleanPhone };
+    // Optional: where the confirmation and login details are sent
+    const rawEmail = String(body?.email ?? '').trim();
+    const cleanMail = rawEmail ? cleanEmail(rawEmail) : null;
+    if (rawEmail && !cleanMail) throw new HttpError(400, 'সঠিক ইমেইল ঠিকানা লিখুন, অথবা ঘরটি খালি রাখুন।');
+    return { name: cleanName, phone: cleanPhone, email: cleanMail };
   };
 
   // Price with a coupon applied (nothing is saved)
@@ -478,7 +550,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
         const st = (await client.query('SELECT * FROM lms_students WHERE phone = $1 FOR UPDATE', [order.phone])).rows[0];
         // pin: shown now (new login) · existing: they already had a login before this order ·
         // shownBefore: this page was opened before (the PIN is never shown twice)
-        out.login = { phone: order.phone, pin: null, existing: false, shownBefore: o.pin_issued };
+        out.login = { phone: order.phone, pin: null, existing: false, shownBefore: o.pin_issued, emailedTo: order.pin_emailed && order.email ? maskEmail(order.email) : null };
         if (st && !st.pin_hash && !o.pin_issued) {
           const pin = generatePin();
           await client.query('UPDATE lms_students SET pin_hash = $2, updated_at = NOW() WHERE id = $1', [st.id, await hashSecret(pin)]);
@@ -519,7 +591,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
 
   app.post('/api/lms/shop/:slug/buy', requireStudent, requireLmsHeader, buyLimiter, wrap(async (req, res) => {
     const course = await saleCourse(req.params.slug);
-    res.status(201).json(await startOrder(req, course, { name: req.student.name, phone: req.student.phone, source: 'portal', couponCode: req.body?.coupon }));
+    res.status(201).json(await startOrder(req, course, { name: req.student.name, phone: req.student.phone, email: req.student.email ?? null, source: 'portal', couponCode: req.body?.coupon }));
   }));
 
   // ----- staff -----

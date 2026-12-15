@@ -329,6 +329,7 @@ export function FreeCourseRegistration({ stats }: { stats: Stats | null }) {
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [location, setLocation] = useState('');
   const [otherLocation, setOtherLocation] = useState('');
   const [certificate, setCertificate] = useState(false);
@@ -376,7 +377,7 @@ export function FreeCourseRegistration({ stats }: { stats: Stats | null }) {
       const res = await fetch(`${apiBase}/api/free-course/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, location: finalLocation, payNow, certificate, website }),
+        body: JSON.stringify({ name, phone, email, location: finalLocation, payNow, certificate, website }),
         signal: AbortSignal.timeout(30000),
       });
       const data = await res.json().catch(() => ({}));
@@ -454,6 +455,23 @@ export function FreeCourseRegistration({ stats }: { stats: Stats | null }) {
                       value={phone}
                       onChange={(e) => { setPhone(e.target.value); setError(''); }}
                     />
+                  </div>
+                  <div>
+                    <label htmlFor="fc-email" className="mb-1.5 block font-semibold">ইমেইল <span className="font-normal text-ink/55">(ঐচ্ছিক)</span></label>
+                    <input
+                      id="fc-email"
+                      className="form-field"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      maxLength={254}
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                    />
+                    <p className="mt-1 text-sm text-ink/60">দিলে রেজিস্ট্রেশনের কনফার্মেশন ও পরে লার্নিং পোর্টালের লগইন তথ্য ইমেইলে পাবেন</p>
                   </div>
                   <div>
                     <label htmlFor="fc-location" className="mb-1.5 block font-semibold">এলাকা *</label>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Award, BookOpen, CalendarDays, CheckCircle2, Clock, KeyRound, Loader2, LogIn, Phone, ShieldCheck, X, XCircle } from 'lucide-react';
+import { ArrowLeft, Award, BookOpen, CalendarDays, CheckCircle2, Clock, KeyRound, Loader2, LogIn, Mail, Phone, ShieldCheck, X, XCircle } from 'lucide-react';
 import { apiBase, hashParams, HELPLINE, networkErrorMessage, toBn } from '../lib/freeCourse';
 import { CouponInput, tk, type Quote } from './Pricing';
 
@@ -13,7 +13,7 @@ export type OrderResult = {
   amount: number;
   batch: string;
   phone: string;
-  login?: { phone: string; pin: string | null; existing: boolean; shownBefore: boolean };
+  login?: { phone: string; pin: string | null; existing: boolean; shownBefore: boolean; emailedTo?: string | null };
 };
 
 export const taka = (n: number) => (n > 0 ? `৳${toBn(n.toLocaleString('en-US'))}` : 'ফ্রি');
@@ -142,6 +142,7 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
 }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -173,7 +174,7 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
       const out = await getJson<{ token: string; checkoutUrl?: string; free?: boolean }>(`${base}/buy`, {
         method: 'POST',
         headers,
-        body: JSON.stringify(portal ? { coupon } : { name, phone, website, coupon, ...(campaign ? { from: 'offers' } : {}) }),
+        body: JSON.stringify(portal ? { coupon } : { name, phone, email, website, coupon, ...(campaign ? { from: 'offers' } : {}) }),
       });
       if (out.checkoutUrl) {
         window.location.href = out.checkoutUrl;
@@ -205,6 +206,11 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
             <label className="mt-4 block">
               <span className="mb-1.5 block text-sm font-semibold">মোবাইল নম্বর (এটাই আপনার লগইন)</span>
               <input className="form-field" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="01XXXXXXXXX" maxLength={14} required autoComplete="tel" />
+            </label>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-sm font-semibold">ইমেইল <span className="font-normal text-ink/55">(ঐচ্ছিক)</span></span>
+              <input className="form-field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" placeholder="you@example.com" maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} />
+              <span className="mt-1 block text-xs text-ink/60">দিলে ভর্তির কনফার্মেশন ও লগইন তথ্য (PIN) ইমেইলে পাবেন</span>
             </label>
             {/* Honeypot for bots: hidden from people */}
             <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
@@ -283,10 +289,12 @@ export function OrderResultView({ token, onBack, portal = false }: { token: stri
                 {copied ? 'কপি হয়েছে ✓' : 'লগইন তথ্য কপি করুন'}
               </button>
             </>
+          ) : login.emailedTo ? (
+            <p className="mt-2 flex items-start gap-2 rounded-xl bg-white p-3 text-sm text-ink/80"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-shonar" aria-hidden="true" /> আপনার PIN ও লগইন তথ্য <b>{login.emailedTo}</b> ঠিকানায় ইমেইল করা হয়েছে। ইনবক্সে না পেলে স্প্যাম ফোল্ডার দেখুন।</p>
           ) : login.existing ? (
             <p className="mt-2 text-sm text-ink/75">আপনার আগে থেকেই অ্যাকাউন্ট আছে — আগের PIN দিয়ে লগইন করুন। নতুন কোর্সটি ড্যাশবোর্ডে দেখা যাবে।</p>
           ) : (
-            <p className="mt-2 text-sm text-ink/75">PIN আগেই একবার দেখানো হয়েছে। PIN ভুলে গেলে {HELPLINE} নম্বরে কল করুন।</p>
+            <p className="mt-2 text-sm text-ink/75">PIN আগেই একবার দেখানো হয়েছে। ভুলে গেলে লগইন পেজে “PIN ভুলে গেছেন?” চাপুন (ইমেইল যুক্ত থাকলে), অথবা {HELPLINE} নম্বরে কল করুন।</p>
           )}
         </div>
       )}

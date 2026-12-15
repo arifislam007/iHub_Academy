@@ -1,33 +1,32 @@
-import { useState, type FormEvent } from 'react';
-import { Award, KeyRound, Loader2, LogOut, Phone, ShieldCheck } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Award, Camera, KeyRound, Loader2, LogOut, Mail, Phone, ShieldCheck, Trash2 } from 'lucide-react';
 import { HELPLINE } from '../app/lib/freeCourse';
-import { api, bn, dayDone, type Enrollment, type Me } from './api';
-import { DayIcon, pct, ProgressBar, ProgressRing } from './ui';
+import { api, bn, dayDone, uploadPhoto, type Enrollment, type Me } from './api';
+import { Avatar, DayIcon, pct, ProgressBar, ProgressRing } from './ui';
 
-export function Profile({ me, onLogout }: { me: Me; onLogout: () => void }) {
+export function Profile({ me, onLogout, onChanged }: { me: Me; onLogout: () => void; onChanged: () => void }) {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold sm:text-3xl">প্রোফাইল ও ফলাফল</h1>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="space-y-6">
+          {me.enrollments.length === 0 && (
+            <section className="surface-card p-8 text-center">
+              <p className="text-lg font-semibold">এখনো কোনো কোর্সের ফলাফল নেই।</p>
+              <p className="mt-2 text-ink/70">কোর্সে ভর্তি হলে কুইজ ও পরীক্ষার নম্বর এখানে দেখা যাবে।</p>
+              <a href="#/shop" className="brand-button-primary mt-5 px-5">কোর্স দেখুন</a>
+            </section>
+          )}
           {me.enrollments.map((e) => (
             <CourseResults key={e.enrollmentId} enrollment={e} />
           ))}
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-8">
-          <section className="surface-card p-6 text-center">
-            <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-shonar text-2xl font-bold text-white">
-              {me.student.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
-            </span>
-            <h2 className="mt-3 text-xl font-bold">{me.student.name}</h2>
-            <p className="text-sm text-ink/60">{me.student.phone}</p>
-            <a href={`tel:${HELPLINE}`} className="mt-4 inline-flex items-center gap-2 text-sm text-shonar underline">
-              <Phone className="h-4 w-4" aria-hidden="true" />
-              সাহায্য: {HELPLINE}
-            </a>
-          </section>
+          <ProfileCard me={me} onChanged={onChanged} />
+
+          <EmailCard current={me.student.email} onChanged={onChanged} />
 
           <ChangePin />
 
@@ -200,5 +199,134 @@ function ChangePin() {
         PIN পরিবর্তন করুন
       </button>
     </form>
+  );
+}
+
+/** Picture, name and contact; change or remove the picture. */
+function ProfileCard({ me, onChanged }: { me: Me; onChanged: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setError('');
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError('JPG, PNG বা WebP ছবি দিন।');
+    if (file.size > 2 * 1024 * 1024) return setError('ছবিটি ২ MB-এর চেয়ে ছোট হতে হবে।');
+    setBusy(true);
+    try {
+      await uploadPhoto(file);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ছবি আপলোড করা যায়নি।');
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api('/me/photo', { method: 'DELETE' });
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ছবি মুছে ফেলা যায়নি।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="surface-card p-6 text-center">
+      <div className="relative mx-auto w-fit">
+        <Avatar name={me.student.name} photoUrl={me.student.photoUrl} size="h-24 w-24" text="text-3xl" />
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={busy}
+          className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-sunrise text-ink shadow ring-2 ring-white hover:bg-sunrise/90"
+          aria-label="প্রোফাইল ছবি বদলান"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />}
+        </button>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      </div>
+      <h2 className="mt-4 text-xl font-bold">{me.student.name}</h2>
+      <p className="text-sm text-ink/60">{me.student.phone}</p>
+      {me.student.email && <p className="truncate text-sm text-ink/60">{me.student.email}</p>}
+      {me.student.photoUrl && (
+        <button type="button" onClick={remove} disabled={busy} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink/60 hover:text-red-700">
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> ছবি সরান
+        </button>
+      )}
+      {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-2 text-sm text-red-800">{error}</p>}
+      <p className="mt-3 text-xs text-ink/50">JPG, PNG বা WebP · সর্বোচ্চ ২ MB</p>
+      <a href={`tel:${HELPLINE}`} className="mt-4 inline-flex items-center gap-2 text-sm text-shonar underline">
+        <Phone className="h-4 w-4" aria-hidden="true" />
+        সাহায্য: {HELPLINE}
+      </a>
+    </section>
+  );
+}
+
+/** Add or change the email used for login, purchase emails and "Forgot PIN". */
+function EmailCard({ current, onChanged }: { current: string | null; onChanged: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api('/me/email', { method: 'POST', body: { email, pin } });
+      setSaved(true);
+      setOpen(false);
+      setEmail('');
+      setPin('');
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ইমেইল সেভ করা যায়নি।');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="surface-card p-6">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <Mail className="h-5 w-5 text-shonar" aria-hidden="true" />
+        ইমেইল
+      </h2>
+      <p className="mt-1 text-sm text-ink/70">
+        {current ? <>লগইন, কেনাকাটার ইমেইল ও “PIN ভুলে গেছেন?”-এর জন্য: <b className="break-all">{current}</b></> : 'ইমেইল যুক্ত করলে এটি দিয়ে লগইন করতে ও PIN ভুলে গেলে নতুন PIN পেতে পারবেন।'}
+      </p>
+      {saved && !open && <p role="status" className="mt-3 rounded-xl bg-mint p-2 text-sm text-shonar">ইমেইল সেভ হয়েছে।</p>}
+      {!open ? (
+        <button type="button" className="brand-button-secondary mt-4 w-full" onClick={() => { setOpen(true); setSaved(false); }}>
+          {current ? 'ইমেইল বদলান' : 'ইমেইল যুক্ত করুন'}
+        </button>
+      ) : (
+        <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
+          <label className="block text-sm font-semibold" htmlFor="new-email">নতুন ইমেইল</label>
+          <input id="new-email" className="form-field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} required />
+          <label className="block text-sm font-semibold" htmlFor="email-pin">বর্তমান PIN</label>
+          <input id="email-pin" className="form-field tracking-[0.3em]" type="password" inputMode="numeric" autoComplete="current-password" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} maxLength={8} required />
+          {error && <p role="alert" className="rounded-xl bg-red-50 p-2 text-sm text-red-800">{error}</p>}
+          <div className="flex gap-2">
+            <button type="button" className="brand-button-secondary flex-1" onClick={() => { setOpen(false); setError(''); }}>বাতিল</button>
+            <button type="submit" className="brand-button-green flex-1" disabled={busy || !email || !pin}>
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} সেভ করুন
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

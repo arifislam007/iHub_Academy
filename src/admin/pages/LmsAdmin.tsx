@@ -64,7 +64,7 @@ type Overview = {
   students: StudentRow[];
 };
 
-type IssuedPin = { name: string; phone: string; regNo?: string; pin: string };
+type IssuedPin = { name: string; phone: string; regNo?: string; pin: string; emailed?: boolean };
 
 /** ISO -> value for <input type="datetime-local"> in the browser's timezone */
 function toLocalInput(iso: string | null) {
@@ -159,16 +159,17 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
       const out = await call('/enroll', { method: 'POST', body: { course: slug, registrationIds: ids } });
       const fresh: IssuedPin[] = out.enrolled.filter((e: { pin: string | null }) => e.pin).map((e: IssuedPin) => e);
       if (fresh.length) setPins((p) => [...fresh, ...p]);
+      const mailed = out.enrolled.filter((e: { emailed?: boolean }) => e.emailed).length;
       const errs = out.errors.map((e: { error: string }) => e.error).join('; ');
-      return `Enrolled ${out.enrolled.length} student(s)${fresh.length ? `, ${fresh.length} new PIN(s) below — send them now, they are shown only once` : ''}.${errs ? ` Errors: ${errs}` : ''}`;
+      return `Enrolled ${out.enrolled.length} student(s)${mailed ? `, ${mailed} emailed their login details` : ''}${fresh.length ? `, ${fresh.length} new PIN(s) below — send the ones not emailed, they are shown only once` : ''}.${errs ? ` Errors: ${errs}` : ''}`;
     });
 
   const resetPin = (s: StudentRow) =>
     run(async () => {
       if (!window.confirm(`Give ${who(s)} a new PIN? The old PIN stops working and they are signed out.`)) return;
       const out = await call(`/students/${s.student_id}/pin`, { method: 'POST' });
-      setPins((p) => [{ name: out.name, phone: out.phone, regNo: s.reg_no ?? undefined, pin: out.pin }, ...p]);
-      return `New PIN for ${who(s)} is below.`;
+      setPins((p) => [{ name: out.name, phone: out.phone, regNo: s.reg_no ?? undefined, pin: out.pin, emailed: out.emailed }, ...p]);
+      return out.emailed ? `New PIN for ${who(s)} is below — also emailed to ${out.email}.` : `New PIN for ${who(s)} is below.`;
     });
 
   const saveDay = (m: Module, override?: { unlocked: boolean; opens: string; closes: string }) =>
@@ -237,7 +238,7 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
     });
 
   const [showWithdrawn, setShowWithdrawn] = useState(false);
-  const [newStudent, setNewStudent] = useState({ name: '', phone: '', batch: '', cashAmount: '' });
+  const [newStudent, setNewStudent] = useState({ name: '', phone: '', email: '', batch: '', cashAmount: '' });
   const addStudent = (e: FormEvent) => {
     e.preventDefault();
     if (!data) return;
@@ -245,14 +246,15 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
     run(async () => {
       const out = await call(`/courses/${data.course.id}/students`, {
         method: 'POST',
-        body: { name: newStudent.name, phone: newStudent.phone, batch: target, ...(isAdmin && newStudent.cashAmount ? { cashAmount: Number(newStudent.cashAmount) } : {}) },
+        body: { name: newStudent.name, phone: newStudent.phone, email: newStudent.email, batch: target, ...(isAdmin && newStudent.cashAmount ? { cashAmount: Number(newStudent.cashAmount) } : {}) },
       });
-      if (out.pin) setPins((p) => [{ name: out.name, phone: out.phone, pin: out.pin }, ...p]);
-      setNewStudent({ name: '', phone: '', batch: '', cashAmount: '' });
+      if (out.pin) setPins((p) => [{ name: out.name, phone: out.phone, pin: out.pin, emailed: out.emailed }, ...p]);
+      setNewStudent({ name: '', phone: '', email: '', batch: '', cashAmount: '' });
       if (target !== data.batch) setBatch(target);
+      const mail = out.emailed ? ` Login details emailed to ${out.emailedTo}.` : newStudent.email ? ' The email could not be sent — check Settings › Email.' : '';
       return out.pin
-        ? `${out.name} added to batch ${out.batch}. Their new PIN is below — send it now, it is shown only once.`
-        : `${out.name} added to batch ${out.batch}. They already have a login (same mobile + PIN as before).`;
+        ? `${out.name} added to batch ${out.batch}.${mail} Their new PIN is below${out.emailed ? '' : ' — send it now, it is shown only once'}.`
+        : `${out.name} added to batch ${out.batch}. They already have a login (same mobile + PIN as before).${mail}`;
     });
   };
 
@@ -347,6 +349,7 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
                 <span className="font-semibold">{p.regNo ? `${p.regNo} · ` : ''}{p.name}</span>
                 <span className="text-ink/70">{p.phone}</span>
                 <span className="rounded bg-ink px-2 py-0.5 font-mono text-base tracking-widest text-white">{p.pin}</span>
+                {p.emailed && <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-semibold text-shonar">Emailed ✓</span>}
                 <span className="ml-auto flex gap-2">
                   <button type="button" className="brand-button-secondary px-3 py-1.5 text-xs" onClick={() => navigator.clipboard.writeText(pinMessage(p)).then(() => setNotice(`Message for ${p.name} copied.`))}>
                     Copy message
@@ -445,7 +448,7 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
               )}
             </div>
             {!builtin && (
-              <form onSubmit={addStudent} className={`mb-4 grid gap-3 rounded-2xl border border-ink/10 bg-cream/60 p-4 md:items-end ${isAdmin ? 'md:grid-cols-[1.2fr_1fr_0.8fr_0.7fr_auto]' : 'md:grid-cols-[1.2fr_1fr_0.8fr_auto]'}`}>
+              <form onSubmit={addStudent} className={`mb-4 grid gap-3 rounded-2xl border border-ink/10 bg-cream/60 p-4 md:items-end ${isAdmin ? 'md:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_1.1fr_0.8fr_0.7fr_auto]' : 'md:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_1.1fr_0.8fr_auto]'}`}>
                 <label className="block text-sm font-semibold">
                   Student name
                   <input className="form-field mt-1 py-2" value={newStudent.name} maxLength={100} onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })} required />
@@ -453,6 +456,10 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
                 <label className="block text-sm font-semibold">
                   Mobile (login)
                   <input className="form-field mt-1 py-2" inputMode="tel" placeholder="01XXXXXXXXX" value={newStudent.phone} maxLength={14} onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })} required />
+                </label>
+                <label className="block text-sm font-semibold">
+                  Email <span className="font-normal text-ink/55">(optional — login details are emailed)</span>
+                  <input className="form-field mt-1 py-2" type="email" placeholder="student@example.com" value={newStudent.email} maxLength={254} onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })} />
                 </label>
                 <label className="block text-sm font-semibold">
                   Batch

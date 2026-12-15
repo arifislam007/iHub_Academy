@@ -10,9 +10,10 @@ import path from 'node:path';
 import { rm } from 'node:fs/promises';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { normalizePhone } from './freeCourse.js';
+import { normalizePhone, siteUrl } from './freeCourse.js';
 import { hashSecret, HttpError } from './authUtil.js';
 import { generatePin, UPLOAD_ROOT } from './lms.js';
+import { cleanEmail, maskEmail, sendMail, enrolledMail, portalUrl } from './mailer.js';
 import { recordCashOrder } from './shop.js';
 import { courseBatch, courseCurrentBatch } from './batches.js';
 import {
@@ -662,6 +663,10 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
     if (!name) throw new HttpError(400, 'Enter the student’s name.');
     if (!phone) throw new HttpError(400, 'Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
     if (!/^[\w-]{1,20}$/.test(batch)) throw new HttpError(400, 'Choose a batch.');
+    // Optional: login details are emailed here
+    const rawEmail = String(req.body?.email ?? '').trim();
+    const email = rawEmail ? cleanEmail(rawEmail) : null;
+    if (rawEmail && !email) throw new HttpError(400, 'Enter a valid email address, or leave it empty.');
     if (!(await courseBatch(pool, course.id, batch))) {
       throw new HttpError(400, `“${batch}” is not a batch of this course. Each batch belongs to one course — create one for this course on the Batches page.`);
     }
@@ -683,6 +688,14 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
         pin = generatePin();
         await client.query('UPDATE lms_students SET pin_hash = $2 WHERE id = $1', [student.id, await hashSecret(pin)]);
       }
+      // A student without an email gets the one staff entered (if no other login uses it)
+      if (email && !student.email) {
+        const taken = await client.query('SELECT 1 FROM lms_students WHERE lower(email) = $1 AND id <> $2', [email, student.id]);
+        if (!taken.rows[0]) {
+          await client.query('UPDATE lms_students SET email = $2 WHERE id = $1', [student.id, email]);
+          student.email = email;
+        }
+      }
       const enr = await client.query(
         `INSERT INTO lms_enrollments (student_id, course_id, batch) VALUES ($1, $2, $3)
          ON CONFLICT (student_id, course_id, batch) DO NOTHING RETURNING id`,
@@ -690,8 +703,19 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
       );
       if (!enr.rows[0]) throw new HttpError(409, `${student.name} (${phone}) is already in this course for batch ${batch}.`);
       if (cash) await recordCashOrder(client, { courseId: course.id, name: student.name, phone, batch, amount: cash, recordedBy: req.staff?.name ?? null, enrollmentId: enr.rows[0].id });
-      return { name: student.name, phone, studentId: student.id, enrollmentId: enr.rows[0].id, batch, pin, existing: !pin };
+      return { name: student.name, phone, studentId: student.id, enrollmentId: enr.rows[0].id, batch, pin, existing: !pin, loginEmail: student.email || null };
     });
+    // Login details by email (to the student's login email, or the one entered now)
+    const mailTo = out.loginEmail || email;
+    out.emailed = mailTo
+      ? await sendMail(pool, {
+          to: mailTo,
+          kind: 'enrolled',
+          ...enrolledMail({ name: out.name, courseTitle: course.title_bn || course.title, batch, login: { phone, email: out.loginEmail, pin: out.pin, portalUrl: portalUrl(siteUrl(req)) } }),
+        })
+      : false;
+    out.emailedTo = out.emailed ? maskEmail(mailTo) : null;
+    delete out.loginEmail;
     res.status(201).json(out);
   }));
 

@@ -46,13 +46,38 @@ export type Enrollment = {
     finalScaled: number | null;
   };
   certificate: { certificateNo: string } | null;
+  /** Whole-course progress: class work ticked plus quizzes handed in */
+  summary: { itemsDone: number; itemsTotal: number; quizzesDone: number; quizzesTotal: number; percent: number; completed: boolean };
 };
 
 /** A day is complete when its quiz is submitted; a day without a quiz, when all its class work is ticked. */
 export const dayDone = (m: ModuleOverview) =>
   m.quiz.state === 'submitted' || (m.quiz.kind === 'none' && m.unlocked && m.progress.total > 0 && m.progress.done >= m.progress.total);
 
-export type Me = { student: { name: string; phone: string }; enrollments: Enrollment[] };
+export type Certificate = { certificateNo: string; issuedAt: string; course: { title: string; titleBn: string } };
+
+export type Me = {
+  student: { name: string; phone: string; email: string | null; photoUrl: string | null; memberSince: string };
+  enrollments: Enrollment[];
+  /** Every certificate earned, also from courses that have ended */
+  certificates: Certificate[];
+};
+
+/** Upload the profile picture (sent as the raw file). */
+export async function uploadPhoto(file: File): Promise<{ photoUrl: string }> {
+  const res = await fetch(`${apiBase}/api/lms/me/photo`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-LMS': '1' },
+    body: file,
+    signal: AbortSignal.timeout(60000),
+  }).catch((err) => {
+    throw new ApiError(0, networkErrorMessage(err));
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error || (res.status === 413 ? 'ছবিটি ২ MB-এর চেয়ে ছোট হতে হবে।' : 'ছবি আপলোড করা যায়নি।'), data);
+  return data as { photoUrl: string };
+}
 
 export type GuideLab = {
   title: string;
