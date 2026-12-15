@@ -307,6 +307,20 @@ export function testMail() {
 /** Learning portal address, for links in emails. */
 export const portalUrl = (base) => `${String(base || process.env.PUBLIC_SITE_URL || '').replace(/\/+$/, '')}/learn/`;
 
+/** Plain-English next step for a failed test email. */
+export function mailErrorHint(error, s) {
+  const e = String(error);
+  const port = s?.port;
+  if (/ECONNREFUSED/.test(e)) return `nothing on ${s?.host ?? 'the server'} accepts connections on port ${port}. Check the port (465 with SSL/TLS, 587 with STARTTLS), that the host name is the mail server, and that the mail server allows this web server's IP address.`;
+  if (/ETIMEDOUT|ESOCKET.*timeout|Greeting never received|Connection timeout/i.test(e)) return `no answer on port ${port}: a firewall is probably blocking it (some hosting providers block outgoing mail ports). Try the other port or ask your hosting provider.`;
+  if (/ENOTFOUND|EAI_AGAIN/.test(e)) return 'the server name could not be found. Check the host name for typos.';
+  if (/EAUTH|535|534|Invalid login|authentication/i.test(e)) return 'the username or password was refused. Re-enter the password (for Gmail, use an App Password).';
+  if (/wrong version number|ssl3_get_record|EPROTO/i.test(e)) return port === 587 ? 'use STARTTLS with port 587 (SSL/TLS is for port 465).' : 'the security setting does not match the port: SSL/TLS goes with 465, STARTTLS with 587.';
+  if (/self.signed|certificate|CERT_/i.test(e)) return "the mail server's security certificate is not valid for this host name. Use the exact host name from your provider.";
+  if (/sender|from address|553|550|5\.7\.1/i.test(e)) return 'the mail server refused the sender address. Use an address on the account you log in with.';
+  return '';
+}
+
 // ---------- staff portal: Email settings (admins only) ----------
 
 export function registerEmailRoutes(app, { pool, requireAdmin, limiter }) {
@@ -341,7 +355,9 @@ export function registerEmailRoutes(app, { pool, requireAdmin, limiter }) {
     const ok = await sendMail(pool, { to, kind: 'test', ...testMail() });
     if (ok) return res.json({ sent: true });
     const { rows } = await pool.query(`SELECT error FROM email_log WHERE kind = 'test' ORDER BY id DESC LIMIT 1`);
-    res.status(502).json({ error: `The mail server did not accept the message: ${rows[0]?.error ?? 'unknown error'}` });
+    const raw = rows[0]?.error ?? 'unknown error';
+    const hint = mailErrorHint(raw, await publicSmtpSettings(pool));
+    res.status(502).json({ error: `The mail server did not accept the message: ${raw}${hint ? ` — ${hint}` : ''}` });
   });
 
   app.get(`${base}/log`, ...guard, async (req, res) => {

@@ -5,7 +5,7 @@ import { CouponInput, tk, type Quote } from './Pricing';
 
 export const ENROLL_HASH = '#enroll';
 
-export type SaleCourse = { slug: string; title: string; titleBn: string; description: string; price: number; batch: string; days: number | null; enrolled?: boolean };
+export type SaleCourse = { slug: string; title: string; titleBn: string; description: string; price: number; batch: string; days: number | null; enrolled?: boolean; availability?: 'buy' | 'free-course' | 'closed' };
 
 export type OrderResult = {
   status: 'paid' | 'initiated' | 'cancelled' | 'failed';
@@ -114,7 +114,7 @@ export function CourseCard({ course: c, onBuy, action }: { course: SaleCourse; o
         {c.days ? <li className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-shonar" aria-hidden="true" /> {toBn(c.days)} দিনের কোর্স</li> : null}
         <li className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-shonar" aria-hidden="true" /> স্লাইড, ভিডিও, ল্যাব ও কুইজ — লার্নিং পোর্টালে</li>
         <li className="flex items-center gap-2"><Award className="h-4 w-4 text-shonar" aria-hidden="true" /> সার্টিফিকেট কোর্স ফি-র মধ্যে অন্তর্ভুক্ত</li>
-        <li className="flex items-center gap-2"><Clock className="h-4 w-4 text-shonar" aria-hidden="true" /> ব্যাচ: {c.batch}</li>
+        {c.batch && <li className="flex items-center gap-2"><Clock className="h-4 w-4 text-shonar" aria-hidden="true" /> ব্যাচ: {c.batch}</li>}
       </ul>
       <div className="mt-auto flex items-end justify-between gap-3 pt-6">
         <p className="text-3xl font-bold text-shonar">{taka(c.price)}</p>

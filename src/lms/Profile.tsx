@@ -3,6 +3,7 @@ import { Award, Camera, KeyRound, Loader2, LogOut, Mail, Phone, ShieldCheck, Tra
 import { HELPLINE } from '../app/lib/freeCourse';
 import { api, bn, dayDone, uploadPhoto, type Enrollment, type Me } from './api';
 import { Avatar, DayIcon, pct, ProgressBar, ProgressRing } from './ui';
+import { AllCoursesList } from './Shop';
 
 export function Profile({ me, onLogout, onChanged }: { me: Me; onLogout: () => void; onChanged: () => void }) {
   return (
@@ -21,6 +22,7 @@ export function Profile({ me, onLogout, onChanged }: { me: Me; onLogout: () => v
           {me.enrollments.map((e) => (
             <CourseResults key={e.enrollmentId} enrollment={e} />
           ))}
+          <AllCoursesList />
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-8">

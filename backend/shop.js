@@ -572,16 +572,32 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
 
   // ----- student portal -----
 
+  // Every published course (drafts stay hidden): buyable ones can be bought here, the free course
+  // links to its registration page, the rest show that online admission is closed for now
   app.get('/api/lms/shop', requireStudent, wrap(async (req, res) => {
-    const [courses, mine] = await Promise.all([
+    const [all, sale, mine] = await Promise.all([
+      pool.query(
+        `SELECT c.*, b.code AS batch_code, to_char(b.start_date, 'YYYY-MM-DD') AS batch_start, COALESCE(b.admission_open, FALSE) AS admission_open,
+                (SELECT COUNT(*)::int FROM lms_modules m WHERE m.course_id = c.id) AS days
+           FROM lms_courses c LEFT JOIN fc_batches b ON b.course_id = c.id AND b.is_current
+          WHERE c.status = 'published'
+          ORDER BY (c.source = 'builtin'), c.title`
+      ),
       saleCourses(),
       pool.query(`SELECT course_id FROM lms_enrollments WHERE student_id = $1 AND status <> 'withdrawn'`, [req.student.id]),
     ]);
     const owned = new Set(mine.rows.map((r) => r.course_id));
-    res.json({
-      onlinePayment: isShurjoPayConfigured(),
-      courses: courses.rows.map((c) => ({ ...publicSaleCourse(c), enrolled: owned.has(c.id) })),
-    });
+    const buyable = new Set(sale.rows.map((r) => r.id));
+    const courses = all.rows.map((c) => ({
+      ...publicSaleCourse(c),
+      enrolled: owned.has(c.id),
+      // buy: on sale now · free-course: the free computer course (own registration page) · closed: no online admission now
+      availability: buyable.has(c.id) ? 'buy' : c.source === 'builtin' ? (c.admission_open ? 'free-course' : 'closed') : 'closed',
+    }));
+    // Buyable first, then the free course, then the rest
+    const order = { buy: 0, 'free-course': 1, closed: 2 };
+    courses.sort((a, b) => order[a.availability] - order[b.availability]);
+    res.json({ onlinePayment: isShurjoPayConfigured(), courses });
   }));
 
   app.post('/api/lms/shop/:slug/quote', requireStudent, requireLmsHeader, readLimiter, wrap(async (req, res) => {
