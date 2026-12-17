@@ -112,6 +112,7 @@ export function OffersPage() {
         <BuyDialog
           course={{ slug: buying.slug, title: buying.course.title, titleBn: buying.course.titleBn, description: '', price: buying.quote.final, batch: buying.course.batch?.code ?? '', days: buying.course.days }}
           campaign={{ slug: buying.slug, quote: buying.quote }}
+          onlinePayment={buying.course.onlinePayment}
           onClose={() => setBuying(null)}
           onDone={(token) => {
             setBuying(null);
@@ -148,7 +149,8 @@ function OfferCard({ offer: o, onBuy }: { offer: Offer; onBuy: () => void }) {
     setShared(true);
     window.setTimeout(() => setShared(false), 2500);
   };
-  const paidOk = !free && o.course.canBuy && o.quote && (o.quote.final === 0 || o.course.onlinePayment);
+  // Paid offers can always be joined: online payment, or register and pay at the centre
+  const paidOk = !free && o.course.canBuy && o.quote;
   return (
     <article className="flex flex-col overflow-hidden rounded-[2rem] bg-white shadow-[0_24px_60px_-40px_rgba(14,42,34,0.45)] ring-1 ring-ink/10">
       <a href={pageOf(o)} className="relative block">

@@ -112,13 +112,11 @@ export function CourseDetailPage({ slug }: { slug: string }) {
                   </a>
                 )}
 
-                {canPay ? (
-                  <button type="button" className="brand-button-primary mt-5 w-full" onClick={() => setBuying(true)}>
-                    {quote.final > 0 ? 'অনলাইনে ভর্তি হোন' : 'ফ্রি ভর্তি'}
-                  </button>
-                ) : (
-                  <p className="mt-5 rounded-2xl bg-cream p-4 text-sm text-ink/70">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। ভর্তি হতে সেন্টারে আসুন অথবা কল করুন।</p>
-                )}
+                {/* Online payment or "register only, pay at the centre" — chosen in the form */}
+                <button type="button" className="brand-button-primary mt-5 w-full" onClick={() => setBuying(true)}>
+                  {quote.final > 0 ? 'ভর্তি / রেজিস্ট্রেশন করুন' : 'ফ্রি ভর্তি'}
+                </button>
+                {quote.final > 0 && <p className="mt-2 text-center text-xs text-ink/55">{canPay ? 'অনলাইনে পেমেন্ট করুন অথবা শুধু রেজিস্ট্রেশন করে সেন্টারে পেমেন্ট দিন' : 'অনলাইন পেমেন্ট এখন বন্ধ — রেজিস্ট্রেশন করে সেন্টারে পেমেন্ট দিন'}</p>}
                 <a href={`tel:${HELPLINE}`} className="brand-button-secondary mt-3 w-full"><Phone className="h-4 w-4" aria-hidden="true" /> প্রশ্ন থাকলে কল করুন: {HELPLINE}</a>
 
                 <ul className="mt-5 space-y-2 border-t border-ink/10 pt-5 text-sm text-ink/70">
@@ -135,6 +133,7 @@ export function CourseDetailPage({ slug }: { slug: string }) {
       {buying && course && (
         <BuyDialog
           course={course}
+          onlinePayment={onlinePayment}
           onClose={() => setBuying(false)}
           onDone={(token) => {
             setBuying(false);

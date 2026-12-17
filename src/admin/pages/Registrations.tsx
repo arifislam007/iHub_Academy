@@ -48,7 +48,7 @@ const SOURCE: Record<string, string> = { web: 'Website', portal: 'Student portal
 const STATUS: Record<Row['status'], [string, string]> = {
   paid: ['Paid', 'bg-emerald-100 text-emerald-800'],
   pending: ['Payment pending', 'bg-amber-100 text-amber-900'],
-  cash_due: ['Waiting for cash', 'bg-sunrise/40 text-ink'],
+  cash_due: ['Registered · pay at centre', 'bg-sunrise/40 text-ink'],
   unpaid: ['Not paid', 'bg-amber-100 text-amber-900'],
   cancelled: ['Cancelled', 'bg-ink/10 text-ink/60'],
   failed: ['Failed', 'bg-red-50 text-red-700'],
@@ -312,7 +312,7 @@ export function Registrations() {
           <select className="form-field mt-1 py-2" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
             <option value="all">All</option>
             <option value="paid">Paid</option>
-            <option value="cash_due">Waiting for cash</option>
+            <option value="cash_due">Registered · pay at centre</option>
             <option value="open">Not paid / pending</option>
             <option value="failed">Failed / cancelled</option>
             <option value="staff">Cash or added at the centre</option>

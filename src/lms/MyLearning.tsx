@@ -43,10 +43,10 @@ export function LearningOverview({ me }: { me: Me }) {
           <p className="flex items-start gap-2">
             <Clock className="mt-0.5 h-5 w-5 shrink-0 text-ink/70" aria-hidden="true" />
             <span>
-              <b>{r.course.titleBn || r.course.title}</b> — সেন্টারে ৳{bn(r.amount.toLocaleString('en-US'))} নগদ পরিশোধ করুন। নিশ্চিত হলে কোর্সটি এখানে চলে আসবে।
+              <b>{r.course.titleBn || r.course.title}</b> — রেজিস্ট্রেশন হয়েছে। সেন্টারে ৳{bn(r.amount.toLocaleString('en-US'))} ফি পরিশোধ করলেই কোর্সটি এখানে চলে আসবে।
             </span>
           </p>
-          <span className="shrink-0 font-mono text-sm text-ink/70">অনুরোধ নম্বর {r.orderId}</span>
+          <span className="shrink-0 font-mono text-sm text-ink/70">রেজিস্ট্রেশন নম্বর {r.orderId}</span>
         </div>
       ))}
 

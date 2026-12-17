@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowRight, Award, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown, CircleAlert, Clock, GraduationCap, Loader2, MapPin, Phone, ShieldCheck, Sparkles, Timer, Users, Wallet,
 } from 'lucide-react';
 import { apiBase, hashParams, HELPLINE, networkErrorMessage, toBn, VERIFY_HASH } from '../lib/freeCourse';
-import { OrderResultView } from './OnlineCourses';
+import { OrderResultView, PayChoice } from './OnlineCourses';
 import { Countdown, CouponInput, QuotePrice, tk, type Quote } from './Pricing';
 import { bnDate, FeeCard, FreeCourseRegistration, SeatCard, scrollToForm, type Stats } from './FreeComputerCourse';
 
@@ -409,8 +409,10 @@ function BuySection({ data, preview, onOrder }: { data: CampaignPayload; preview
   const [coupon, setCoupon] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'' | 'pay' | 'register'>('');
+  const payCashRef = useRef(false);
   const [error, setError] = useState('');
   const closed = (campaign.closed || !course.canBuy) && !preview;
   const needsPayment = (quote?.final ?? 0) > 0;
@@ -443,10 +445,11 @@ function BuySection({ data, preview, onOrder }: { data: CampaignPayload; preview
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (preview) return;
-    setBusy(true);
+    const payCash = payCashRef.current && needsPayment;
+    setBusy(payCash ? 'register' : 'pay');
     setError('');
     try {
-      const out = await post<{ token: string; checkoutUrl?: string }>('/buy', { name, phone, coupon, website });
+      const out = await post<{ token: string; checkoutUrl?: string }>('/buy', { name, phone, email, coupon, website, payCash });
       if (out.checkoutUrl) {
         window.location.assign(out.checkoutUrl);
         return;
@@ -455,7 +458,7 @@ function BuySection({ data, preview, onOrder }: { data: CampaignPayload; preview
       onOrder(out.token);
     } catch (err) {
       setError(networkErrorMessage(err));
-      setBusy(false);
+      setBusy('');
     }
   };
 
@@ -494,13 +497,18 @@ function BuySection({ data, preview, onOrder }: { data: CampaignPayload; preview
                 <span className="mb-1.5 block font-semibold">মোবাইল নম্বর (এটাই আপনার লগইন) *</span>
                 <input className="form-field" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" placeholder="01XXXXXXXXX" maxLength={16} required autoComplete="tel" />
               </label>
+              <label className="block">
+                <span className="mb-1.5 block font-semibold">ইমেইল <span className="font-normal text-ink/55">(ঐচ্ছিক)</span></span>
+                <input className="form-field" value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" placeholder="you@example.com" maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} />
+                <span className="mt-1 block text-sm text-ink/60">দিলে কনফার্মেশন ও লগইন তথ্য (PIN) ইমেইলে পাবেন</span>
+              </label>
               <div className="hidden" aria-hidden><input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></div>
               {needsPayment || quote?.coupon ? (
                 <CouponInput
                   applied={quote?.coupon ?? null}
                   onApply={applyCoupon}
                   onRemove={() => { setCoupon(''); setQuote(data.quote); }}
-                  disabled={busy}
+                  disabled={busy !== ''}
                 />
               ) : null}
               {quote && (
@@ -512,11 +520,14 @@ function BuySection({ data, preview, onOrder }: { data: CampaignPayload; preview
                 </div>
               )}
               {error && <p role="alert" className="flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-red-700"><CircleAlert size={20} className="mt-0.5 shrink-0" aria-hidden /> {error}</p>}
-              <button type="submit" className="brand-button-green w-full py-4 text-lg" disabled={busy || preview || (needsPayment && !course.onlinePayment)}>
-                {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-                {needsPayment ? `${tk(quote?.final ?? 0)} পেমেন্ট করুন` : 'ফ্রি ভর্তি নিশ্চিত করুন'}
-              </button>
-              {needsPayment && !course.onlinePayment && <p className="text-center text-sm text-ink/70">অনলাইন পেমেন্ট সাময়িকভাবে বন্ধ — {toBn(c.phone || HELPLINE)} নম্বরে কল করুন।</p>}
+              <PayChoice
+                total={quote?.final ?? 0}
+                onlinePayment={course.onlinePayment}
+                busy={busy}
+                disabled={preview}
+                phone={c.phone || HELPLINE}
+                choose={(cash) => { payCashRef.current = cash; }}
+              />
             </form>
           )}
         </div>

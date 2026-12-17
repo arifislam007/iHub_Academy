@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Award, BookOpen, CalendarDays, CheckCircle2, Clock, KeyRound, Loader2, LogIn, Mail, Phone, ShieldCheck, X, XCircle } from 'lucide-react';
 import { apiBase, hashParams, HELPLINE, networkErrorMessage, toBn } from '../lib/freeCourse';
 import { CouponInput, tk, type Quote } from './Pricing';
@@ -130,22 +130,59 @@ export function CourseCard({ course: c, onBuy, action }: { course: SaleCourse; o
 }
 
 /**
+ * The two ways to join a paid course, same as the free course form: pay online now, or
+ * register only and pay at the centre (staff confirm the cash, then the student is enrolled).
+ * Both are submit buttons so the form's own checks run; `choose` says which one was pressed.
+ */
+export function PayChoice({ total, onlinePayment, busy, disabled = false, choose, phone = HELPLINE }: {
+  total: number;
+  onlinePayment: boolean;
+  busy: '' | 'pay' | 'register';
+  disabled?: boolean;
+  choose: (payCash: boolean) => void;
+  phone?: string;
+}) {
+  if (total <= 0) {
+    return (
+      <button type="submit" onClick={() => choose(false)} disabled={disabled || busy !== ''} className="brand-button-green w-full py-4 text-lg disabled:cursor-not-allowed disabled:opacity-60">
+        {busy ? <><Loader2 size={20} className="animate-spin" aria-hidden /> সংরক্ষণ হচ্ছে…</> : 'ফ্রি ভর্তি নিশ্চিত করুন'}
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-3 pt-1">
+      <button type="submit" onClick={() => choose(false)} disabled={disabled || busy !== '' || !onlinePayment} className="brand-button-green w-full py-4 text-lg disabled:cursor-not-allowed disabled:opacity-60">
+        {busy === 'pay' ? <><Loader2 size={20} className="animate-spin" aria-hidden /> পেমেন্ট পেজে নেওয়া হচ্ছে…</> : <>অনলাইনে পেমেন্ট করুন — {tk(total)}</>}
+      </button>
+      {!onlinePayment && <p className="text-center text-sm text-ink/70">অনলাইন পেমেন্ট সাময়িকভাবে বন্ধ আছে — রেজিস্ট্রেশন করে সেন্টারে ফি দিন অথবা {toBn(phone)} নম্বরে কল করুন।</p>}
+      <button type="submit" onClick={() => choose(true)} disabled={disabled || busy !== ''} className="brand-button-secondary w-full py-3.5 disabled:cursor-not-allowed disabled:opacity-60">
+        {busy === 'register' ? <><Loader2 size={18} className="animate-spin" aria-hidden /> সংরক্ষণ হচ্ছে…</> : 'শুধু রেজিস্ট্রেশন করুন (সেন্টারে পেমেন্ট)'}
+      </button>
+      <p className="text-center text-xs text-ink/55">সেন্টারে ফি পরিশোধ নিশ্চিত হলে কোর্সে যুক্ত করা হবে ও লগইন তথ্য দেওয়া হবে।</p>
+    </div>
+  );
+}
+
+/**
  * Buy a course: name + mobile (website) or the logged-in student (portal), optional coupon.
  * The price shown comes from the server's quote; the server checks it again on buying.
  */
-export function BuyDialog({ course, onClose, onDone, portal = false, campaign }: {
+export function BuyDialog({ course, onClose, onDone, portal = false, campaign, onlinePayment = true }: {
   course: SaleCourse;
   onClose: () => void;
   onDone: (token: string) => void;
   portal?: boolean;
   /** Buy through a campaign (offer price + its coupons), e.g. from the Offers page */
   campaign?: { slug: string; quote: Quote };
+  /** Off: only "register, pay at the centre" works for paid courses */
+  onlinePayment?: boolean;
 }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'' | 'pay' | 'register'>('');
+  const payCashRef = useRef(false);
   const [error, setError] = useState('');
   const [quote, setQuote] = useState<Quote | null>(campaign?.quote ?? null);
   const [coupon, setCoupon] = useState('');
@@ -167,12 +204,11 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
     }
   };
 
-  // payCash: "I'll pay cash at the centre" — a request an admin confirms when the money is received
-  const submit = async (e: FormEvent, payCash = false) => {
+  // payCash: "register only, pay at the centre" — staff confirm the cash, then the student is enrolled
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const form = (e.currentTarget as HTMLElement).closest('form');
-    if (payCash && form && !form.reportValidity()) return;
-    setBusy(true);
+    const payCash = payCashRef.current && total > 0;
+    setBusy(payCash ? 'register' : 'pay');
     setError('');
     try {
       const out = await getJson<{ token: string; checkoutUrl?: string; free?: boolean }>(`${base}/buy`, {
@@ -187,7 +223,7 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
       onDone(out.token);
     } catch (err) {
       setError(networkErrorMessage(err));
-      setBusy(false);
+      setBusy('');
     }
   };
 
@@ -222,7 +258,7 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
         )}
         {(campaign ? campaign.quote.final > 0 || quote?.coupon : course.price > 0) && (
           <div className="mt-5">
-            <CouponInput applied={quote?.coupon ?? null} onApply={applyCoupon} onRemove={() => { setQuote(campaign?.quote ?? null); setCoupon(''); }} disabled={busy} />
+            <CouponInput applied={quote?.coupon ?? null} onApply={applyCoupon} onRemove={() => { setQuote(campaign?.quote ?? null); setCoupon(''); }} disabled={busy !== ''} />
           </div>
         )}
         <div className="mt-5 rounded-2xl bg-cream p-4">
@@ -246,18 +282,9 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
           </p>
         )}
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        <button type="submit" className="brand-button-primary mt-6 w-full" disabled={busy}>
-          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-          {total > 0 ? `${tk(total)} অনলাইনে পেমেন্ট করুন` : 'ফ্রি ভর্তি নিশ্চিত করুন'}
-        </button>
-        {total > 0 && (
-          <>
-            <button type="button" className="brand-button-secondary mt-3 w-full" disabled={busy} onClick={(e) => submit(e, true)}>
-              সেন্টারে নগদে পরিশোধ করব
-            </button>
-            <p className="mt-2 text-center text-xs text-ink/55">নগদ পরিশোধ নিশ্চিত হলে কোর্সে যুক্ত করা হবে ও লগইন তথ্য দেওয়া হবে।</p>
-          </>
-        )}
+        <div className="mt-6">
+          <PayChoice total={total} onlinePayment={onlinePayment} busy={busy} choose={(cash) => { payCashRef.current = cash; }} />
+        </div>
       </form>
     </div>
   );
@@ -284,7 +311,7 @@ export function OrderResultView({ token, onBack, portal = false }: { token: stri
     <section className="mx-auto max-w-xl rounded-[2rem] bg-white p-6 text-center shadow-[0_24px_60px_-40px_rgba(14,42,34,0.45)] ring-1 ring-ink/10 sm:p-10">
       {paid ? <CheckCircle2 className="mx-auto h-16 w-16 text-shonar" aria-hidden="true" /> : order.status === 'initiated' || order.status === 'cash_due' ? <Clock className="mx-auto h-16 w-16 text-sunrise-deep" aria-hidden="true" /> : <XCircle className="mx-auto h-16 w-16 text-red-600" aria-hidden="true" />}
       <h1 className="mt-4 text-2xl font-bold">
-        {paid ? 'ভর্তি সম্পন্ন হয়েছে!' : order.status === 'cash_due' ? 'ভর্তির অনুরোধ নেওয়া হয়েছে' : order.status === 'initiated' ? 'পেমেন্ট যাচাই হচ্ছে' : 'পেমেন্ট সম্পন্ন হয়নি'}
+        {paid ? 'ভর্তি সম্পন্ন হয়েছে!' : order.status === 'cash_due' ? 'রেজিস্ট্রেশন সম্পন্ন হয়েছে' : order.status === 'initiated' ? 'পেমেন্ট যাচাই হচ্ছে' : 'পেমেন্ট সম্পন্ন হয়নি'}
       </h1>
       <p className="mt-2 text-lg font-semibold">{order.course.titleBn}</p>
       <p className="text-sm text-ink/60">ব্যাচ {order.batch}{order.amount > 0 ? ` · ${taka(order.amount)}` : ''}</p>
@@ -313,9 +340,9 @@ export function OrderResultView({ token, onBack, portal = false }: { token: stri
       {paid && portal && <p className="mt-6 rounded-2xl bg-mint p-4">নতুন কোর্সটি এখন আপনার ড্যাশবোর্ডে আছে।</p>}
       {order.status === 'cash_due' && (
         <div className="mt-6 rounded-2xl bg-sunrise/20 p-5 text-left">
-          <p className="font-bold">সেন্টারে {taka(order.amount)} নগদ পরিশোধ করুন</p>
-          {order.orderId && <p className="mt-2 flex justify-between gap-3 text-sm"><span className="text-ink/70">অনুরোধ নম্বর</span><span className="font-mono font-semibold">{order.orderId}</span></p>}
-          <p className="mt-3 text-sm text-ink/75">পরিশোধ নিশ্চিত হলেই আপনাকে কোর্সে যুক্ত করা হবে{portal ? ' — কোর্সটি ড্যাশবোর্ডে চলে আসবে।' : ' এবং লার্নিং পোর্টালের লগইন তথ্য দেওয়া হবে (ইমেইল দিলে ইমেইলেও পাবেন)।'}</p>
+          <p className="font-bold">সেন্টারে {taka(order.amount)} ফি পরিশোধ করুন</p>
+          {order.orderId && <p className="mt-2 flex justify-between gap-3 text-sm"><span className="text-ink/70">রেজিস্ট্রেশন নম্বর</span><span className="font-mono font-semibold">{order.orderId}</span></p>}
+          <p className="mt-3 text-sm text-ink/75">ফি পরিশোধ নিশ্চিত হলেই আপনাকে কোর্সে যুক্ত করা হবে{portal ? ' — কোর্সটি ড্যাশবোর্ডে চলে আসবে।' : ' এবং লার্নিং পোর্টালের লগইন তথ্য দেওয়া হবে (ইমেইল দিলে ইমেইলেও পাবেন)।'}</p>
           <p className="mt-2 text-sm text-ink/75">ঠিকানা: ৭৫৬ আয়শা টাওয়ার (৪র্থ তলা), শেওড়াপাড়া, মিরপুর, ঢাকা · {HELPLINE}</p>
         </div>
       )}

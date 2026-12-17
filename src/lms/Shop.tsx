@@ -8,25 +8,29 @@ import { Spinner } from './ui';
 /** All published courses for the logged-in student (shared by "আরও কোর্স" and the profile). */
 export function useCourseCatalog() {
   const [courses, setCourses] = useState<SaleCourse[] | null>(null);
+  const [onlinePayment, setOnlinePayment] = useState(true);
   const [error, setError] = useState('');
   const load = useCallback(
     () =>
-      api<{ courses: SaleCourse[] }>('/shop')
-        .then((r) => setCourses(r.courses))
+      api<{ courses: SaleCourse[]; onlinePayment: boolean }>('/shop')
+        .then((r) => {
+          setCourses(r.courses);
+          setOnlinePayment(r.onlinePayment !== false);
+        })
         .catch((e) => setError(e instanceof ApiError ? e.message : 'লোড করা যায়নি।')),
     []
   );
   useEffect(() => {
     load();
   }, [load]);
-  return { courses, error, load };
+  return { courses, onlinePayment, error, load };
 }
 
 /** Status pill / button for one course. */
 function CourseAction({ course: c, onBuy, compact = false }: { course: SaleCourse; onBuy: () => void; compact?: boolean }) {
   const size = compact ? 'px-4 py-2 text-sm' : 'px-6';
   if (c.enrolled) return <span className="pill shrink-0 bg-mint text-shonar"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> ভর্তি আছেন</span>;
-  if (c.cashDue) return <span className="pill shrink-0 bg-sunrise/40 text-ink"><Clock className="h-4 w-4" aria-hidden="true" /> নগদ পরিশোধের অপেক্ষায়</span>;
+  if (c.cashDue) return <span className="pill shrink-0 bg-sunrise/40 text-ink"><Clock className="h-4 w-4" aria-hidden="true" /> রেজিস্ট্রেশন হয়েছে</span>;
   if (c.availability === 'buy' || !c.availability) {
     return compact ? (
       <a href="#/shop" className={`brand-button-primary shrink-0 ${size}`}>ভর্তি হোন</a>
@@ -41,11 +45,11 @@ function CourseAction({ course: c, onBuy, compact = false }: { course: SaleCours
 }
 
 const statusNote = (c: SaleCourse) =>
-  c.enrolled ? null : c.cashDue ? `সেন্টারে ৳${bn(c.cashDue.amount.toLocaleString('en-US'))} নগদ দিন · অনুরোধ নম্বর ${c.cashDue.orderId}` : c.availability === 'free-course' ? 'ফ্রি কোর্স — মূল ওয়েবসাইটে রেজিস্ট্রেশন' : c.availability === 'closed' ? 'এই মুহূর্তে অনলাইনে ভর্তি বন্ধ' : null;
+  c.enrolled ? null : c.cashDue ? `সেন্টারে ৳${bn(c.cashDue.amount.toLocaleString('en-US'))} ফি দিলেই ভর্তি নিশ্চিত · রেজিস্ট্রেশন নম্বর ${c.cashDue.orderId}` : c.availability === 'free-course' ? 'ফ্রি কোর্স — মূল ওয়েবসাইটে রেজিস্ট্রেশন' : c.availability === 'closed' ? 'এই মুহূর্তে অনলাইনে ভর্তি বন্ধ' : null;
 
 /** More courses: every published course; the ones open for admission can be bought with the same login. */
 export function Shop({ onEnrolled }: { onEnrolled: () => void }) {
-  const { courses, error, load } = useCourseCatalog();
+  const { courses, onlinePayment, error, load } = useCourseCatalog();
   const [token, setToken] = useState(() => hashParams(window.location.hash).get('order'));
   const [buying, setBuying] = useState<SaleCourse | null>(null);
 
@@ -105,6 +109,7 @@ export function Shop({ onEnrolled }: { onEnrolled: () => void }) {
         <BuyDialog
           portal
           course={buying}
+          onlinePayment={onlinePayment}
           onClose={() => setBuying(null)}
           onDone={(t) => {
             setBuying(null);
