@@ -12,7 +12,7 @@ import { createPayment, verifyPayment, isShurjoPayConfigured, SP_CODES } from '.
 import { normalizePhone, siteUrl, returnBaseUrl } from './freeCourse.js';
 import { hashSecret, HttpError } from './authUtil.js';
 import { generatePin } from './lms.js';
-import { cleanEmail, maskEmail, sendMail, purchaseMail, portalUrl } from './mailer.js';
+import { cleanEmail, maskEmail, sendMail, purchaseMail, cashRequestMail, portalUrl } from './mailer.js';
 
 export const SHOP_SCHEMA_SQL = `
 ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS price NUMERIC(10, 2) NOT NULL DEFAULT 0;
@@ -131,11 +131,12 @@ export function activeOffer(campaign, now = new Date()) {
   return money(campaign.offer_price);
 }
 
-/** Uses that count against max_uses: paid, plus payments started in the last 30 minutes. */
+/** Uses that count against max_uses: paid, payments started in the last 30 minutes, and cash requests of the last 7 days. */
 export async function couponUses(db, couponId) {
   const { rows } = await db.query(
     `SELECT COUNT(*)::int AS n FROM lms_orders WHERE coupon_id = $1
-        AND (status = 'paid' OR (status = 'initiated' AND created_at > NOW() - INTERVAL '30 minutes'))`,
+        AND (status = 'paid' OR (status = 'initiated' AND created_at > NOW() - INTERVAL '30 minutes')
+             OR (status = 'cash_due' AND created_at > NOW() - INTERVAL '7 days'))`,
     [couponId]
   );
   return rows[0].n;
@@ -388,14 +389,45 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
       [courseId, phone]
     )).rowCount > 0;
 
+  /** "I'll pay cash at the centre": saved as cash_due; one open request per mobile and course. */
+  async function startCashRequest(course, { name, phone, email, source, campaign, quote }) {
+    const open = await pool.query(
+      `SELECT return_token, amount, order_id FROM lms_orders WHERE course_id = $1 AND phone = $2 AND status = 'cash_due' ORDER BY id DESC LIMIT 1`,
+      [course.id, phone]
+    );
+    if (open.rows[0]) return { token: open.rows[0].return_token, cashDue: true, amount: money(open.rows[0].amount), orderId: open.rows[0].order_id, existing: true };
+    const token = crypto.randomBytes(24).toString('base64url');
+    const { rows } = await pool.query(
+      `INSERT INTO lms_orders (order_id, course_id, name, phone, batch, amount, channel, source, status, return_token,
+                              list_price, discount, campaign_id, coupon_id, coupon_code, email)
+            VALUES ($1, $2, $3, $4, $5, $6, 'cash', $7, 'cash_due', $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
+      [
+        `CR${course.id}T${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`.toUpperCase(),
+        course.id, name, phone, course.batch_code, quote.final, source, token,
+        quote.listPrice, quote.discount, campaign?.id ?? null, quote.coupon?.id ?? null, quote.coupon?.code ?? null, email,
+      ]
+    );
+    const order = rows[0];
+    if (email) {
+      sendMail(pool, {
+        to: email,
+        kind: 'cash-request',
+        ...cashRequestMail({ name, courseTitle: course.title_bn || course.title, batch: order.batch, amount: money(order.amount), orderId: order.order_id }),
+      }).catch(() => {});
+    }
+    return { token, cashDue: true, amount: money(order.amount), orderId: order.order_id };
+  }
+
   /** Start a purchase. Free courses enroll straight away; paid ones go to shurjoPay. */
-  async function startOrder(req, course, { name, phone, email = null, source, campaign = null, couponCode = '' }) {
+  async function startOrder(req, course, { name, phone, email = null, source, campaign = null, couponCode = '', payCash = false }) {
     if (await alreadyIn(course.id, phone)) {
       throw new HttpError(409, 'এই নম্বরে আগেই এই কোর্সে ভর্তি আছে। লার্নিং পোর্টালে (/learn/) মোবাইল নম্বর ও PIN দিয়ে লগইন করুন।');
     }
     const quote = await priceQuote(pool, course, { campaign, couponCode });
     if (quote.couponError && cleanCouponCode(couponCode)) throw new HttpError(400, quote.couponError);
     const price = quote.final;
+    // Paying cash at the centre: a request that an admin confirms when the money is received
+    if (payCash && price > 0) return startCashRequest(course, { name, phone, email, source, campaign, quote });
     if (price > 0 && !isShurjoPayConfigured()) throw new HttpError(503, 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। সেন্টারে এসে ভর্তি হোন অথবা 01835350647 নম্বরে কল করুন।');
     const token = crypto.randomBytes(24).toString('base64url');
     const { rows } = await pool.query(
@@ -470,7 +502,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     if (req.body?.website) return res.status(201).json({ token: 'x', free: true }); // honeypot
     const who = buyer(req.body);
     const course = await saleCourse(req.params.slug);
-    res.status(201).json(await startOrder(req, course, { ...who, source: 'web', couponCode: req.body?.coupon }));
+    res.status(201).json(await startOrder(req, course, { ...who, source: 'web', couponCode: req.body?.coupon, payCash: req.body?.payCash === true }));
   }));
 
   // ----- campaign landing pages (the page itself is served by campaigns.js) -----
@@ -496,7 +528,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     const { campaign, course } = await campaignForSale(req.params.slug);
     // Bought from the Offers page: come back there after paying
     const source = req.body?.from === 'offers' ? 'offers' : 'web';
-    res.status(201).json(await startOrder(req, course, { ...who, source, campaign, couponCode: req.body?.coupon }));
+    res.status(201).json(await startOrder(req, course, { ...who, source, campaign, couponCode: req.body?.coupon, payCash: req.body?.payCash === true }));
   }));
 
   // shurjoPay sends the buyer back here (return and cancel) with ?order_id=<sp_order_id>
@@ -541,6 +573,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
       amount: money(order.amount),
       batch: order.batch,
       phone: `${order.phone.slice(0, 3)}****${order.phone.slice(-4)}`,
+      orderId: order.order_id,
     };
     if (order.status === 'paid') {
       const client = await pool.connect();
@@ -588,9 +621,13 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     ]);
     const owned = new Set(mine.rows.map((r) => r.course_id));
     const buyable = new Set(sale.rows.map((r) => r.id));
+    const cashDue = new Map(
+      (await pool.query(`SELECT course_id, amount, order_id FROM lms_orders WHERE phone = $1 AND status = 'cash_due'`, [req.student.phone])).rows.map((r) => [r.course_id, { amount: money(r.amount), orderId: r.order_id }])
+    );
     const courses = all.rows.map((c) => ({
       ...publicSaleCourse(c),
       enrolled: owned.has(c.id),
+      cashDue: owned.has(c.id) ? null : cashDue.get(c.id) ?? null,
       // buy: on sale now · free-course: the free computer course (own registration page) · closed: no online admission now
       availability: buyable.has(c.id) ? 'buy' : c.source === 'builtin' ? (c.admission_open ? 'free-course' : 'closed') : 'closed',
     }));
@@ -607,7 +644,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
 
   app.post('/api/lms/shop/:slug/buy', requireStudent, requireLmsHeader, buyLimiter, wrap(async (req, res) => {
     const course = await saleCourse(req.params.slug);
-    res.status(201).json(await startOrder(req, course, { name: req.student.name, phone: req.student.phone, email: req.student.email ?? null, source: 'portal', couponCode: req.body?.coupon }));
+    res.status(201).json(await startOrder(req, course, { name: req.student.name, phone: req.student.phone, email: req.student.email ?? null, source: 'portal', couponCode: req.body?.coupon, payCash: req.body?.payCash === true }));
   }));
 
   // ----- staff -----
@@ -639,6 +676,60 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
       orders: orders.rows.map((o) => (isAdmin ? publicOrder(o) : { ...publicOrder(o), amount: null, listPrice: null, discount: null })),
       onlinePayment: isShurjoPayConfigured(),
     });
+  }));
+
+  // Cash received at the centre for an unpaid order (a cash request, or an online payment that did not
+  // go through): mark it paid and enroll the student. Login details are emailed when there is an email.
+  app.post('/api/lms/admin/orders/:id/confirm-cash', staffLimiter, requireAdmin, wrap(async (req, res) => {
+    const { rows } = await pool.query('SELECT * FROM lms_orders WHERE id = $1', [Number(req.params.id)]);
+    const order = rows[0];
+    if (!order) throw new HttpError(404, 'Order not found');
+    if (order.status === 'paid') throw new HttpError(409, 'This order is already paid.');
+    const amount = req.body?.amount === undefined || req.body.amount === '' ? Number(order.amount) : Number(req.body.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) throw new HttpError(400, 'Cash received must be more than ৳0.');
+    if (await alreadyIn(order.course_id, order.phone)) throw new HttpError(409, `${order.name} (${order.phone}) is already in this course.`);
+    // An online attempt switches to cash; settleOrder only checks online orders, so a late shurjoPay answer cannot change it
+    await pool.query(
+      `UPDATE lms_orders SET channel = 'cash', amount = $2, recorded_by = $3 WHERE id = $1 AND status <> 'paid'`,
+      [order.id, money(amount), req.staff?.name ?? null]
+    );
+    const enrollmentId = await completeOrder(pool, order.id, { method: 'Cash at centre', spMessage: order.sp_order_id ? `Online attempt ${order.sp_order_id} replaced by cash` : null });
+    // A brand-new login that got no PIN by email: make it now for staff to hand over (shown once)
+    let pin = null;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const st = (await client.query('SELECT id, pin_hash FROM lms_students WHERE phone = $1 FOR UPDATE', [order.phone])).rows[0];
+      const o = (await client.query('SELECT pin_issued FROM lms_orders WHERE id = $1 FOR UPDATE', [order.id])).rows[0];
+      if (st && !st.pin_hash && !o.pin_issued) {
+        pin = generatePin();
+        await client.query('UPDATE lms_students SET pin_hash = $2, updated_at = NOW() WHERE id = $1', [st.id, await hashSecret(pin)]);
+        await client.query('UPDATE lms_orders SET pin_issued = TRUE WHERE id = $1', [order.id]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
+    const done = (await pool.query('SELECT o.mail_sent_at, o.email, o.pin_emailed, st.id AS student_id FROM lms_orders o LEFT JOIN lms_students st ON st.phone = o.phone WHERE o.id = $1', [order.id])).rows[0];
+    res.json({
+      enrollmentId,
+      studentId: done.student_id,
+      name: order.name,
+      phone: order.phone,
+      emailed: Boolean(done.mail_sent_at),
+      emailedTo: done.mail_sent_at && done.email ? maskEmail(done.email) : null,
+      pinEmailed: done.pin_emailed,
+      pin,
+    });
+  }));
+
+  app.post('/api/lms/admin/orders/:id/cancel-cash', staffLimiter, requireAdmin, wrap(async (req, res) => {
+    const { rowCount } = await pool.query(`UPDATE lms_orders SET status = 'cancelled', sp_message = $2 WHERE id = $1 AND status = 'cash_due'`, [Number(req.params.id), `Cash request cancelled by ${req.staff?.name ?? 'staff'}`]);
+    if (!rowCount) throw new HttpError(409, 'Only a request that is waiting for cash can be cancelled.');
+    res.json({ status: 'cancelled' });
   }));
 
   // Ask shurjoPay again (e.g. the buyer closed the page before coming back)

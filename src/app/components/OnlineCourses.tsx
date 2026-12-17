@@ -5,10 +5,11 @@ import { CouponInput, tk, type Quote } from './Pricing';
 
 export const ENROLL_HASH = '#enroll';
 
-export type SaleCourse = { slug: string; title: string; titleBn: string; description: string; price: number; batch: string; days: number | null; enrolled?: boolean; availability?: 'buy' | 'free-course' | 'closed' };
+export type SaleCourse = { slug: string; title: string; titleBn: string; description: string; price: number; batch: string; days: number | null; enrolled?: boolean; availability?: 'buy' | 'free-course' | 'closed'; cashDue?: { amount: number; orderId: string } | null };
 
 export type OrderResult = {
-  status: 'paid' | 'initiated' | 'cancelled' | 'failed';
+  status: 'paid' | 'initiated' | 'cash_due' | 'cancelled' | 'failed';
+  orderId?: string;
   course: { title: string; titleBn: string };
   amount: number;
   batch: string;
@@ -166,15 +167,18 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
     }
   };
 
-  const submit = async (e: FormEvent) => {
+  // payCash: "I'll pay cash at the centre" — a request an admin confirms when the money is received
+  const submit = async (e: FormEvent, payCash = false) => {
     e.preventDefault();
+    const form = (e.currentTarget as HTMLElement).closest('form');
+    if (payCash && form && !form.reportValidity()) return;
     setBusy(true);
     setError('');
     try {
       const out = await getJson<{ token: string; checkoutUrl?: string; free?: boolean }>(`${base}/buy`, {
         method: 'POST',
         headers,
-        body: JSON.stringify(portal ? { coupon } : { name, phone, email, website, coupon, ...(campaign ? { from: 'offers' } : {}) }),
+        body: JSON.stringify(portal ? { coupon, payCash } : { name, phone, email, website, coupon, payCash, ...(campaign ? { from: 'offers' } : {}) }),
       });
       if (out.checkoutUrl) {
         window.location.href = out.checkoutUrl;
@@ -244,8 +248,16 @@ export function BuyDialog({ course, onClose, onDone, portal = false, campaign }:
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <button type="submit" className="brand-button-primary mt-6 w-full" disabled={busy}>
           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-          {total > 0 ? `${tk(total)} পেমেন্ট করুন` : 'ফ্রি ভর্তি নিশ্চিত করুন'}
+          {total > 0 ? `${tk(total)} অনলাইনে পেমেন্ট করুন` : 'ফ্রি ভর্তি নিশ্চিত করুন'}
         </button>
+        {total > 0 && (
+          <>
+            <button type="button" className="brand-button-secondary mt-3 w-full" disabled={busy} onClick={(e) => submit(e, true)}>
+              সেন্টারে নগদে পরিশোধ করব
+            </button>
+            <p className="mt-2 text-center text-xs text-ink/55">নগদ পরিশোধ নিশ্চিত হলে কোর্সে যুক্ত করা হবে ও লগইন তথ্য দেওয়া হবে।</p>
+          </>
+        )}
       </form>
     </div>
   );
@@ -270,9 +282,9 @@ export function OrderResultView({ token, onBack, portal = false }: { token: stri
   const login = order.login;
   return (
     <section className="mx-auto max-w-xl rounded-[2rem] bg-white p-6 text-center shadow-[0_24px_60px_-40px_rgba(14,42,34,0.45)] ring-1 ring-ink/10 sm:p-10">
-      {paid ? <CheckCircle2 className="mx-auto h-16 w-16 text-shonar" aria-hidden="true" /> : order.status === 'initiated' ? <Clock className="mx-auto h-16 w-16 text-sunrise-deep" aria-hidden="true" /> : <XCircle className="mx-auto h-16 w-16 text-red-600" aria-hidden="true" />}
+      {paid ? <CheckCircle2 className="mx-auto h-16 w-16 text-shonar" aria-hidden="true" /> : order.status === 'initiated' || order.status === 'cash_due' ? <Clock className="mx-auto h-16 w-16 text-sunrise-deep" aria-hidden="true" /> : <XCircle className="mx-auto h-16 w-16 text-red-600" aria-hidden="true" />}
       <h1 className="mt-4 text-2xl font-bold">
-        {paid ? 'ভর্তি সম্পন্ন হয়েছে!' : order.status === 'initiated' ? 'পেমেন্ট যাচাই হচ্ছে' : 'পেমেন্ট সম্পন্ন হয়নি'}
+        {paid ? 'ভর্তি সম্পন্ন হয়েছে!' : order.status === 'cash_due' ? 'ভর্তির অনুরোধ নেওয়া হয়েছে' : order.status === 'initiated' ? 'পেমেন্ট যাচাই হচ্ছে' : 'পেমেন্ট সম্পন্ন হয়নি'}
       </h1>
       <p className="mt-2 text-lg font-semibold">{order.course.titleBn}</p>
       <p className="text-sm text-ink/60">ব্যাচ {order.batch}{order.amount > 0 ? ` · ${taka(order.amount)}` : ''}</p>
@@ -299,13 +311,21 @@ export function OrderResultView({ token, onBack, portal = false }: { token: stri
         </div>
       )}
       {paid && portal && <p className="mt-6 rounded-2xl bg-mint p-4">নতুন কোর্সটি এখন আপনার ড্যাশবোর্ডে আছে।</p>}
+      {order.status === 'cash_due' && (
+        <div className="mt-6 rounded-2xl bg-sunrise/20 p-5 text-left">
+          <p className="font-bold">সেন্টারে {taka(order.amount)} নগদ পরিশোধ করুন</p>
+          {order.orderId && <p className="mt-2 flex justify-between gap-3 text-sm"><span className="text-ink/70">অনুরোধ নম্বর</span><span className="font-mono font-semibold">{order.orderId}</span></p>}
+          <p className="mt-3 text-sm text-ink/75">পরিশোধ নিশ্চিত হলেই আপনাকে কোর্সে যুক্ত করা হবে{portal ? ' — কোর্সটি ড্যাশবোর্ডে চলে আসবে।' : ' এবং লার্নিং পোর্টালের লগইন তথ্য দেওয়া হবে (ইমেইল দিলে ইমেইলেও পাবেন)।'}</p>
+          <p className="mt-2 text-sm text-ink/75">ঠিকানা: ৭৫৬ আয়শা টাওয়ার (৪র্থ তলা), শেওড়াপাড়া, মিরপুর, ঢাকা · {HELPLINE}</p>
+        </div>
+      )}
       {order.status === 'initiated' && <p className="mt-6 text-ink/70">পেমেন্ট শেষ হলে কিছুক্ষণ পর পেজটি রিফ্রেশ করুন। সমস্যা হলে {HELPLINE} নম্বরে কল করুন।</p>}
       {(order.status === 'failed' || order.status === 'cancelled') && <p className="mt-6 text-ink/70">টাকা কাটা হয়ে থাকলে {HELPLINE} নম্বরে কল করুন, আমরা যাচাই করে ভর্তি নিশ্চিত করব।</p>}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {paid && !portal && <a href="/learn/" className="brand-button-primary px-6"><LogIn className="h-5 w-5" aria-hidden="true" /> পোর্টালে লগইন করুন</a>}
         {paid && portal && <a href="#/" className="brand-button-primary px-6">ড্যাশবোর্ডে যান</a>}
-        <button type="button" className="brand-button-secondary px-6" onClick={onBack}>{paid ? 'অন্য কোর্স দেখুন' : 'আবার চেষ্টা করুন'}</button>
+        <button type="button" className="brand-button-secondary px-6" onClick={onBack}>{paid || order.status === 'cash_due' ? 'অন্য কোর্স দেখুন' : 'আবার চেষ্টা করুন'}</button>
         {!paid && <a href={`tel:${HELPLINE}`} className="brand-button-secondary px-6"><Phone className="h-4 w-4" aria-hidden="true" /> কল করুন</a>}
       </div>
     </section>

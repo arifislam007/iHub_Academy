@@ -12,7 +12,7 @@ type Order = {
   amount: number | null;
   channel: 'online' | 'cash' | 'free';
   source: 'web' | 'portal' | 'staff' | 'offers';
-  status: 'paid' | 'initiated' | 'cancelled' | 'failed';
+  status: 'paid' | 'initiated' | 'cash_due' | 'cancelled' | 'failed';
   method: string | null;
   bankTrxId: string | null;
   message: string | null;
@@ -27,6 +27,7 @@ type Order = {
 type Orders = { totals: { paid: number; pending: number; revenue?: number }; orders: Order[]; onlinePayment: boolean };
 
 const STATUS_TONE: Record<Order['status'], string> = {
+  cash_due: 'bg-sunrise/40 text-ink',
   paid: 'bg-mint text-shonar',
   initiated: 'bg-amber-100 text-amber-900',
   cancelled: 'bg-ink/5 text-ink/60',
@@ -151,7 +152,7 @@ export function CourseSales({ course, batches, busy, run, isAdmin }: { course: C
                       {(o.campaign || o.couponCode) && <span className="block text-shonar">{o.campaign ? `Campaign ${o.campaign}` : ''}{o.campaign && o.couponCode ? ' · ' : ''}{o.couponCode ? `Coupon ${o.couponCode}` : ''}</span>}
                     </td>
                     <td className="p-2 text-right font-semibold">{o.amount === null ? '—' : `৳${o.amount.toLocaleString('en-US')}`}{o.discount ? <span className="block text-xs font-normal text-ink/50">−৳{o.discount} off ৳{o.listPrice}</span> : null}</td>
-                    <td className="p-2"><span className={`pill text-xs ${STATUS_TONE[o.status]}`}>{o.status === 'initiated' ? 'pending' : o.status}</span>{o.message && o.status !== 'paid' && <span className="mt-1 block text-xs text-ink/50">{o.message}</span>}</td>
+                    <td className="p-2"><span className={`pill text-xs ${STATUS_TONE[o.status]}`}>{o.status === 'initiated' ? 'pending' : o.status === 'cash_due' ? 'waiting for cash' : o.status}</span>{o.message && o.status !== 'paid' && <span className="mt-1 block text-xs text-ink/50">{o.message}</span>}</td>
                     <td className="p-2">
                       {isAdmin && o.channel === 'online' && o.status !== 'paid' && (
                         <button type="button" className="brand-button-secondary px-2.5 py-1 text-xs" onClick={() => reverify(o)} disabled={busy}>Check again</button>

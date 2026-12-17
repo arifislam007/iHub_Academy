@@ -1,4 +1,4 @@
-import { Award, BookOpen, CheckCircle2, ExternalLink, GraduationCap, ShoppingBag, UserRound } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Clock, ExternalLink, GraduationCap, ShoppingBag, UserRound } from 'lucide-react';
 import { bn, type Me } from './api';
 import { Avatar, greeting } from './ui';
 
@@ -36,6 +36,19 @@ export function LearningOverview({ me }: { me: Me }) {
           </a>
         </div>
       </div>
+
+      {/* Cash requests waiting for the centre to confirm */}
+      {(me.cashRequests ?? []).map((r) => (
+        <div key={r.orderId} role="status" className="flex flex-col gap-2 rounded-[1.5rem] border border-sunrise/70 bg-sunrise/15 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-ink/70" aria-hidden="true" />
+            <span>
+              <b>{r.course.titleBn || r.course.title}</b> — সেন্টারে ৳{bn(r.amount.toLocaleString('en-US'))} নগদ পরিশোধ করুন। নিশ্চিত হলে কোর্সটি এখানে চলে আসবে।
+            </span>
+          </p>
+          <span className="shrink-0 font-mono text-sm text-ink/70">অনুরোধ নম্বর {r.orderId}</span>
+        </div>
+      ))}
 
       {/* Quick counts */}
       <div className="grid grid-cols-3 gap-3">

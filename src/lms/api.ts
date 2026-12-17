@@ -61,6 +61,8 @@ export type Me = {
   enrollments: Enrollment[];
   /** Every certificate earned, also from courses that have ended */
   certificates: Certificate[];
+  /** Courses asked for with "pay cash at the centre", waiting for staff to confirm */
+  cashRequests?: { orderId: string; amount: number; batch: string; createdAt: string; course: { title: string; titleBn: string } }[];
 };
 
 /** Upload the profile picture (sent as the raw file). */

@@ -20,6 +20,7 @@ type LogRow = { id: number; to: string; kind: string; subject: string; status: '
 
 const KIND_LABEL: Record<string, string> = {
   test: 'Test',
+  'cash-request': 'Cash payment request',
   purchase: 'Purchase confirmation',
   enrolled: 'Enrolled by staff',
   signup: 'Sign-up PIN',

@@ -295,6 +295,23 @@ export function freeRegistrationMail({ name, regNo, batch, startDate, paid, amou
   };
 }
 
+/** "I'll pay cash at the centre": what to bring and what happens next. */
+export function cashRequestMail({ name, courseTitle, batch, amount, orderId }) {
+  const title = 'ভর্তির অনুরোধ নেওয়া হয়েছে';
+  const lines = [`সেন্টারে ${taka(amount)} নগদ পরিশোধ করলে আপনাকে কোর্সে যুক্ত করা হবে এবং লার্নিং পোর্টালের লগইন তথ্য দেওয়া হবে। পরিশোধের সময় অনুরোধ নম্বরটি বলুন।`];
+  return {
+    subject: `ভর্তির অনুরোধ: ${courseTitle}`,
+    html: layout(title, [
+      `প্রিয় ${esc(name)},`,
+      `<b>${esc(courseTitle)}</b> কোর্সে ভর্তির অনুরোধ পেয়েছি।`,
+      box([['কোর্স', courseTitle], ['ব্যাচ', batch], ['পরিশোধ করতে হবে', taka(amount)], ['অনুরোধ নম্বর', orderId]]),
+      ...lines,
+      'ঠিকানা: ৭৫৬ আয়শা টাওয়ার (৪র্থ তলা), শেওড়াপাড়া, মিরপুর, ঢাকা।',
+    ]),
+    text: asText(title, [`প্রিয় ${name},`, `${courseTitle} কোর্সে ভর্তির অনুরোধ পেয়েছি।`, `ব্যাচ: ${batch}`, `পরিশোধ করতে হবে: ${taka(amount)}`, `অনুরোধ নম্বর: ${orderId}`, ...lines]),
+  };
+}
+
 export function testMail() {
   const title = 'ইমেইল সেটিংস ঠিক আছে';
   return {

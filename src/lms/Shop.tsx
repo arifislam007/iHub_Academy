@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Gift, Phone, ShoppingBag } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Gift, Phone, ShoppingBag } from 'lucide-react';
 import { HELPLINE, hashParams } from '../app/lib/freeCourse';
 import { BuyDialog, CourseCard, OrderResultView, taka, type SaleCourse } from '../app/components/OnlineCourses';
 import { api, ApiError, bn } from './api';
@@ -26,6 +26,7 @@ export function useCourseCatalog() {
 function CourseAction({ course: c, onBuy, compact = false }: { course: SaleCourse; onBuy: () => void; compact?: boolean }) {
   const size = compact ? 'px-4 py-2 text-sm' : 'px-6';
   if (c.enrolled) return <span className="pill shrink-0 bg-mint text-shonar"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> ভর্তি আছেন</span>;
+  if (c.cashDue) return <span className="pill shrink-0 bg-sunrise/40 text-ink"><Clock className="h-4 w-4" aria-hidden="true" /> নগদ পরিশোধের অপেক্ষায়</span>;
   if (c.availability === 'buy' || !c.availability) {
     return compact ? (
       <a href="#/shop" className={`brand-button-primary shrink-0 ${size}`}>ভর্তি হোন</a>
@@ -40,7 +41,7 @@ function CourseAction({ course: c, onBuy, compact = false }: { course: SaleCours
 }
 
 const statusNote = (c: SaleCourse) =>
-  c.enrolled ? null : c.availability === 'free-course' ? 'ফ্রি কোর্স — মূল ওয়েবসাইটে রেজিস্ট্রেশন' : c.availability === 'closed' ? 'এই মুহূর্তে অনলাইনে ভর্তি বন্ধ' : null;
+  c.enrolled ? null : c.cashDue ? `সেন্টারে ৳${bn(c.cashDue.amount.toLocaleString('en-US'))} নগদ দিন · অনুরোধ নম্বর ${c.cashDue.orderId}` : c.availability === 'free-course' ? 'ফ্রি কোর্স — মূল ওয়েবসাইটে রেজিস্ট্রেশন' : c.availability === 'closed' ? 'এই মুহূর্তে অনলাইনে ভর্তি বন্ধ' : null;
 
 /** More courses: every published course; the ones open for admission can be bought with the same login. */
 export function Shop({ onEnrolled }: { onEnrolled: () => void }) {

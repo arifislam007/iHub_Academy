@@ -891,8 +891,15 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
         ORDER BY fc.issued_at DESC`,
       [req.student.id]
     ).catch(() => ({ rows: [] }));
+    // Courses asked for with "pay cash at the centre", not yet confirmed by staff
+    const cash = await pool.query(
+      `SELECT o.order_id, o.amount, o.batch, o.created_at, c.title, c.title_bn FROM lms_orders o JOIN lms_courses c ON c.id = o.course_id
+        WHERE o.phone = $1 AND o.status = 'cash_due' ORDER BY o.created_at DESC`,
+      [req.student.phone]
+    );
     const seen = new Set();
     res.json({
+      cashRequests: cash.rows.map((r) => ({ orderId: r.order_id, amount: Number(r.amount), batch: r.batch, createdAt: r.created_at, course: { title: r.title, titleBn: r.title_bn } })),
       student: {
         name: req.student.name,
         phone: maskPhone(req.student.phone),

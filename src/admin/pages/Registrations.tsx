@@ -14,7 +14,7 @@ type Row = {
   courseId: number | null;
   courseTitle: string;
   batch: string;
-  status: 'paid' | 'pending' | 'unpaid' | 'cancelled' | 'failed' | 'added' | 'withdrawn';
+  status: 'paid' | 'pending' | 'cash_due' | 'unpaid' | 'cancelled' | 'failed' | 'added' | 'withdrawn';
   amount: number;
   how: {
     channel: string;
@@ -41,13 +41,14 @@ type ListResponse = {
 };
 
 type Preset = 'all' | 'today' | '7' | '30' | 'month' | 'custom';
-type StatusFilter = 'all' | 'paid' | 'open' | 'failed' | 'staff' | 'certificate' | 'withdrawn';
+type StatusFilter = 'all' | 'paid' | 'cash_due' | 'open' | 'failed' | 'staff' | 'certificate' | 'withdrawn';
 
 const POLL_MS = 30000;
 const SOURCE: Record<string, string> = { web: 'Website', portal: 'Student portal', offers: 'Offers page', staff: 'Centre' };
 const STATUS: Record<Row['status'], [string, string]> = {
   paid: ['Paid', 'bg-emerald-100 text-emerald-800'],
   pending: ['Payment pending', 'bg-amber-100 text-amber-900'],
+  cash_due: ['Waiting for cash', 'bg-sunrise/40 text-ink'],
   unpaid: ['Not paid', 'bg-amber-100 text-amber-900'],
   cancelled: ['Cancelled', 'bg-ink/10 text-ink/60'],
   failed: ['Failed', 'bg-red-50 text-red-700'],
@@ -152,6 +153,38 @@ export function Registrations() {
     }
   };
 
+  // ----- course orders: cash received at the centre -----
+  const [issued, setIssued] = useState<{ name: string; phone: string; pin: string } | null>(null);
+
+  const confirmCash = (r: Row) =>
+    run(async () => {
+      const wasOnline = r.how?.channel === 'online';
+      const answer = window.prompt(
+        `Cash received from ${r.name} (${r.phone}) for “${r.courseTitle}”, batch ${r.batch}.\n` +
+          (wasOnline ? 'This was an online payment that did not go through — check the student has not also paid online.\n' : '') +
+          '\nAmount received (৳):',
+        String(r.amount)
+      );
+      if (answer === null) return;
+      const amount = Number(answer.replace(/[^\d.]/g, ''));
+      if (!amount) throw new Error('Enter the amount received.');
+      const out = await staffApi<{ emailed: boolean; emailedTo: string | null; pin: string | null; name: string; phone: string }>(`/api/lms/admin/orders/${r.id}/confirm-cash`, { method: 'POST', body: { amount } });
+      if (out.pin) setIssued({ name: out.name, phone: out.phone, pin: out.pin });
+      const login = out.emailed
+        ? ` Login details emailed to ${out.emailedTo}.`
+        : out.pin
+          ? ' Their new login PIN is shown below — give it to the student now, it is shown only once.'
+          : ' They already had a login (same mobile + PIN).';
+      return `৳${amount} cash recorded. ${r.name} is now in “${r.courseTitle}”.${login}`;
+    });
+
+  const cancelCash = (r: Row) =>
+    run(async () => {
+      if (!window.confirm(`Cancel the cash request ${r.ref} from ${r.name}? They are not enrolled.`)) return;
+      await staffApi(`/api/lms/admin/orders/${r.id}/cancel-cash`, { method: 'POST' });
+      return `Cash request ${r.ref} cancelled.`;
+    });
+
   // ----- free-course actions (unchanged) -----
   const recordCash = (r: Row, what: 'admission' | 'certificate') =>
     run(async () => {
@@ -206,7 +239,8 @@ export function Registrations() {
     const q = search.trim().toLowerCase();
     return (data?.rows ?? []).filter((r) => {
       if (status === 'paid' && r.status !== 'paid') return false;
-      if (status === 'open' && !['pending', 'unpaid'].includes(r.status)) return false;
+      if (status === 'cash_due' && r.status !== 'cash_due') return false;
+      if (status === 'open' && !['pending', 'unpaid', 'cash_due'].includes(r.status)) return false;
       if (status === 'failed' && !['failed', 'cancelled'].includes(r.status)) return false;
       if (status === 'staff' && r.kind !== 'staff' && r.how?.channel !== 'cash') return false;
       if (status === 'certificate' && !(r.free?.wantsCertificate || r.certificateNo)) return false;
@@ -219,7 +253,7 @@ export function Registrations() {
   const totals = useMemo(() => ({
     count: rows.length,
     paid: rows.filter((r) => r.status === 'paid').length,
-    open: rows.filter((r) => ['pending', 'unpaid'].includes(r.status)).length,
+    open: rows.filter((r) => ['pending', 'unpaid', 'cash_due'].includes(r.status)).length,
     collected: rows.reduce((s, r) => s + (r.kind === 'free' ? r.amount : r.status === 'paid' ? r.amount : 0), 0),
     fresh: rows.filter((r) => fresh.has(r.key)).length,
   }), [rows, fresh]);
@@ -278,6 +312,7 @@ export function Registrations() {
           <select className="form-field mt-1 py-2" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
             <option value="all">All</option>
             <option value="paid">Paid</option>
+            <option value="cash_due">Waiting for cash</option>
             <option value="open">Not paid / pending</option>
             <option value="failed">Failed / cancelled</option>
             <option value="staff">Cash or added at the centre</option>
@@ -315,6 +350,22 @@ export function Registrations() {
 
       {error && <div role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {notice && <div role="status" className="mb-3 break-words rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+      {issued && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-sunrise bg-sunrise/10 p-3 text-sm">
+          <span className="font-semibold">Login for {issued.name}</span>
+          <span className="text-ink/70">{issued.phone}</span>
+          <span className="rounded bg-ink px-2 py-0.5 font-mono text-base tracking-widest text-white">{issued.pin}</span>
+          <a
+            className="brand-button-green px-3 py-1.5 text-xs"
+            target="_blank"
+            rel="noreferrer"
+            href={`https://wa.me/88${issued.phone}?text=${encodeURIComponent(`সম্ভাবনা ইনোভেশন হাব — লার্নিং পোর্টাল\nমোবাইল: ${issued.phone}\nPIN: ${issued.pin}\n${window.location.origin}/learn/`)}`}
+          >
+            WhatsApp
+          </a>
+          <button type="button" className="ml-auto text-xs underline" onClick={() => setIssued(null)}>Hide</button>
+        </div>
+      )}
       {data?.truncated && <p className="mb-3 text-sm text-amber-800">Showing the newest 3,000 — narrow the dates or pick a course to see older ones.</p>}
 
       <div className="font-bangla max-h-[70vh] overflow-auto rounded-xl border border-ink/10">
@@ -365,6 +416,18 @@ export function Registrations() {
                       <>
                         <span className={`pill text-xs ${STATUS[r.status][1]}`}>{STATUS[r.status][0]}</span>
                         {r.certificateNo && <a className="mt-1 block font-mono text-xs text-shonar underline" href={certificateUrl(r.certificateNo)} target="_blank" rel="noreferrer">{r.certificateNo}</a>}
+                        {r.kind === 'order' && ['cash_due', 'pending', 'failed', 'cancelled'].includes(r.status) && (
+                          <span className="mt-1.5 flex flex-wrap gap-1.5">
+                            <button type="button" className="rounded-full bg-shonar px-2.5 py-1 text-xs font-semibold text-white hover:bg-shonar/90" onClick={() => confirmCash(r)} disabled={busy}>
+                              Confirm cash
+                            </button>
+                            {r.status === 'cash_due' && (
+                              <button type="button" className="rounded-full px-2 py-1 text-xs text-ink/60 underline hover:text-red-700" onClick={() => cancelCash(r)} disabled={busy}>
+                                Cancel
+                              </button>
+                            )}
+                          </span>
+                        )}
                       </>
                     )}
                   </td>
