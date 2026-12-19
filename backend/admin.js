@@ -190,6 +190,19 @@ export function registerAdminRoutes(app, { pool, requireAdmin, requirePayments }
         }
       }
       await client.query('UPDATE lms_students SET name = $2, email = $3, phone = $4, updated_at = NOW() WHERE id = $1', [id, name, email, phone]);
+      // A corrected name also goes on the student's orders and free-course registrations (matched by mobile, like payments),
+      // so lists and money receipts show it. Issued certificates keep the name printed on them.
+      if (name !== st.name) {
+        moved.renamedOrders = (await client.query('UPDATE lms_orders SET name = $2 WHERE phone = $1 AND name <> $2', [phone, name])).rowCount;
+        moved.renamedRegistrations = (await client.query('UPDATE fc_registrations SET name = $2, updated_at = NOW() WHERE phone = $1 AND name <> $2', [phone, name])).rowCount;
+        moved.certificatesKept = Number((await client.query(
+          `SELECT count(*) AS n FROM fc_certificates c
+            WHERE c.holder_name <> $3
+              AND (c.enrollment_id IN (SELECT e.id FROM lms_enrollments e WHERE e.student_id = $1)
+                   OR c.registration_id IN (SELECT r.id FROM fc_registrations r WHERE r.phone = $2))`,
+          [id, phone, name]
+        )).rows[0].n);
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});

@@ -36,9 +36,9 @@ export function Students() {
     return () => window.clearTimeout(t);
   }, [load]);
 
-  const openStudent = async (id: number) => {
+  const openStudent = async (id: number, keepNotice = false) => {
     setError('');
-    setNotice('');
+    if (!keepNotice) setNotice('');
     try {
       setDetail(await staffApi(`/api/lms/admin/students/${id}`));
     } catch (e) {
@@ -46,7 +46,7 @@ export function Students() {
     }
   };
 
-  if (detail) return <StudentDetail d={detail} onBack={() => { setDetail(null); load(); }} onReload={() => openStudent(detail.student.id)} notice={notice} setNotice={setNotice} />;
+  if (detail) return <StudentDetail d={detail} onBack={() => { setDetail(null); load(); }} onReload={() => openStudent(detail.student.id, true)} notice={notice} setNotice={setNotice} />;
 
   return (
     <div className="space-y-4">
@@ -100,8 +100,13 @@ function StudentDetail({ d, onBack, onReload, notice, setNotice }: { d: Detail; 
     setBusy(true);
     setError('');
     try {
-      const r = await staffApi<{ moved: { orders: number; registrations: number } }>(`/api/lms/admin/students/${s.id}`, { method: 'PATCH', body: form });
-      setNotice(`Saved.${r.moved.orders || r.moved.registrations ? ` Moved ${r.moved.orders} order(s) and ${r.moved.registrations} registration(s) to the new number.` : ''}`);
+      const r = await staffApi<{ moved: { orders: number; registrations: number; renamedOrders?: number; renamedRegistrations?: number; certificatesKept?: number } }>(`/api/lms/admin/students/${s.id}`, { method: 'PATCH', body: form });
+      const m = r.moved;
+      const parts = ['Saved.'];
+      if (m.orders || m.registrations) parts.push(`Moved ${m.orders} order(s) and ${m.registrations} registration(s) to the new number.`);
+      if (m.renamedOrders || m.renamedRegistrations) parts.push(`New name also set on ${m.renamedOrders ?? 0} order(s) and ${m.renamedRegistrations ?? 0} free-course registration(s) — lists and money receipts now show it.`);
+      if (m.certificatesKept) parts.push(`${m.certificatesKept} issued certificate(s) keep the name printed on them.`);
+      setNotice(parts.join(' '));
       onReload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save.');
@@ -135,7 +140,7 @@ function StudentDetail({ d, onBack, onReload, notice, setNotice }: { d: Detail; 
             {s.photoUrl ? <img src={s.photoUrl} alt="" className="h-14 w-14 rounded-full object-cover" /> : <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-white"><UserRound className="h-6 w-6" aria-hidden="true" /></span>}
             <div className="text-xs text-ink/60">Joined {fmtDateTime(s.createdAt)}{s.signedUpAt ? ' · signed up online' : ''}<br />{s.hasPin ? 'Has a PIN' : 'No PIN yet'}{s.locked ? ' · locked (too many wrong PINs)' : ''}</div>
           </div>
-          <label className="block text-sm font-semibold">Name<input className="form-field mt-1 py-2" value={form.name} maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
+          <label className="block text-sm font-semibold">Name <span className="font-normal text-ink/55">(also updates their orders, registrations and receipts)</span><input className="form-field mt-1 py-2" value={form.name} maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
           <label className="block text-sm font-semibold">Mobile (login)<input className="form-field mt-1 py-2" inputMode="tel" value={form.phone} maxLength={14} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /></label>
           <label className="block text-sm font-semibold">Email<input className="form-field mt-1 py-2" type="email" value={form.email} maxLength={254} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
           <button type="submit" className="brand-button-green w-full py-2" disabled={busy}>Save changes</button>
