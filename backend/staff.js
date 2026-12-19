@@ -8,12 +8,24 @@
 import rateLimit from 'express-rate-limit';
 import { sha256, newToken, hashSecret, checkSecret, readCookie, makeCookie, HttpError } from './authUtil.js';
 import { currentBatch } from './batches.js';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import express from 'express';
+import { UPLOAD_ROOT } from './lms.js';
+import { staffScope, allowsBatch } from './access.js';
+import { unansweredCount } from './discussion.js';
+import { cleanEmail } from './mailer.js';
+
+const STAFF_PHOTO_DIR = path.join(UPLOAD_ROOT, 'staff');
+const photoUrl = (u) => (u.photo_file ? `/api/staff/photo/${u.id}?v=${u.photo_file.slice(0, 8)}` : null);
 
 const COOKIE = 'staff_sid';
 const SESSION_HOURS = 12;
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
-export const ROLES = ['admin', 'trainer'];
+// accounts: payments only (registrations, dues, cash, money reports)
+export const ROLES = ['admin', 'trainer', 'accounts'];
 
 export const STAFF_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS staff_users (
@@ -51,8 +63,20 @@ function checkPassword(p) {
 
 const publicUser = (u) => ({
   id: u.id, username: u.username, name: u.name, role: u.role, active: u.active,
+  phone: u.phone ?? null, email: u.email ?? null, photoUrl: photoUrl(u),
   lastLoginAt: u.last_login_at, createdAt: u.created_at,
 });
+
+/** A staff member's assigned courses (and batches), for the staff list and "my courses". */
+async function accessList(pool, staffId) {
+  const { rows } = await pool.query(
+    `SELECT a.id, a.course_id, a.batch_code, c.title, c.title_bn, c.slug
+       FROM staff_course_access a JOIN lms_courses c ON c.id = a.course_id
+      WHERE a.staff_id = $1 ORDER BY c.title, a.batch_code NULLS FIRST`,
+    [staffId]
+  );
+  return rows.map((r) => ({ id: r.id, courseId: r.course_id, courseTitle: r.title, courseSlug: r.slug, batch: r.batch_code }));
+}
 
 /**
  * @param {{ pool: import('pg').Pool, checkAdminKey: (req) => boolean }} deps
@@ -214,7 +238,61 @@ export function createStaffAuth({ pool, checkAdminKey }) {
       res.json({ success: true });
     });
 
-    app.get('/api/staff/me', anyStaff, (req, res) => res.json({ user: req.staff }));
+    app.get('/api/staff/me', anyStaff, wrap(async (req, res) => {
+      const { rows } = await pool.query('SELECT * FROM staff_users WHERE id = $1', [req.staff.id]);
+      const access = await accessList(pool, req.staff.id);
+      // limited: the trainer only sees the courses in `access`
+      res.json({ user: { ...req.staff, ...publicUser(rows[0]), access, limited: req.staff.role !== 'admin' && access.length > 0 } });
+    }));
+
+    // Own profile: name, phone, email (role and username stay with the admin)
+    app.patch('/api/staff/me', anyStaff, wrap(async (req, res) => {
+      const name = cleanName(req.body?.name);
+      if (!name || name.length > 100) throw new HttpError(400, 'Enter your name.');
+      const phone = String(req.body?.phone ?? '').replace(/[^\d+]/g, '').slice(0, 20) || null;
+      const rawEmail = String(req.body?.email ?? '').trim();
+      const email = rawEmail ? cleanEmail(rawEmail) : null;
+      if (rawEmail && !email) throw new HttpError(400, 'Enter a valid email address, or leave it empty.');
+      const { rows } = await pool.query('UPDATE staff_users SET name = $2, phone = $3, email = $4, updated_at = NOW() WHERE id = $1 RETURNING *', [req.staff.id, name, phone, email]);
+      res.json({ user: publicUser(rows[0]) });
+    }));
+
+    // Profile picture (JPG / PNG / WebP up to 2 MB, checked by its first bytes)
+    app.post('/api/staff/me/photo', anyStaff, express.raw({ type: () => true, limit: 2 * 1024 * 1024 }), wrap(async (req, res) => {
+      const buf = req.body;
+      if (!Buffer.isBuffer(buf) || buf.length < 100) throw new HttpError(400, 'Choose an image.');
+      let ext = null;
+      if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ext = 'jpg';
+      else if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) ext = 'png';
+      else if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') ext = 'webp';
+      if (!ext) throw new HttpError(400, 'Use a JPG, PNG or WebP image.');
+      const name = `${crypto.randomUUID()}.${ext}`;
+      await mkdir(STAFF_PHOTO_DIR, { recursive: true });
+      await writeFile(path.join(STAFF_PHOTO_DIR, name), buf);
+      const old = (await pool.query('SELECT photo_file FROM staff_users WHERE id = $1', [req.staff.id])).rows[0]?.photo_file;
+      const { rows } = await pool.query('UPDATE staff_users SET photo_file = $2, updated_at = NOW() WHERE id = $1 RETURNING *', [req.staff.id, name]);
+      if (old) await rm(path.join(STAFF_PHOTO_DIR, old), { force: true });
+      res.status(201).json({ user: publicUser(rows[0]) });
+    }));
+
+    app.delete('/api/staff/me/photo', anyStaff, wrap(async (req, res) => {
+      const old = (await pool.query('SELECT photo_file FROM staff_users WHERE id = $1', [req.staff.id])).rows[0]?.photo_file;
+      const { rows } = await pool.query('UPDATE staff_users SET photo_file = NULL, updated_at = NOW() WHERE id = $1 RETURNING *', [req.staff.id]);
+      if (old) await rm(path.join(STAFF_PHOTO_DIR, old), { force: true });
+      res.json({ user: publicUser(rows[0]) });
+    }));
+
+    // Any signed-in staff member can see colleagues' pictures (staff list, routine)
+    app.get('/api/staff/photo/:id', anyStaff, wrap(async (req, res) => {
+      const file = (await pool.query('SELECT photo_file FROM staff_users WHERE id = $1', [Number(req.params.id)])).rows[0]?.photo_file;
+      if (!file || !/^[\w-]+\.(jpg|png|webp)$/.test(file)) return res.status(404).end();
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.type(path.extname(file).slice(1));
+      res.sendFile(path.join(STAFF_PHOTO_DIR, file), (err) => {
+        if (err && !res.headersSent) res.status(404).end();
+      });
+    }));
 
     app.post('/api/staff/me/password', anyStaff, wrap(async (req, res) => {
       const { currentPassword, newPassword } = req.body ?? {};
@@ -231,7 +309,45 @@ export function createStaffAuth({ pool, checkAdminKey }) {
 
     app.get('/api/staff/users', adminOnly, wrap(async (req, res) => {
       const { rows } = await pool.query('SELECT * FROM staff_users ORDER BY role, name');
-      res.json({ users: rows.map(publicUser) });
+      const users = [];
+      for (const u of rows) users.push({ ...publicUser(u), access: await accessList(pool, u.id) });
+      res.json({ users });
+    }));
+
+    // ----- course assignments (admin only) -----
+
+    // Assign a course (all batches, or one batch) to a trainer
+    app.post('/api/staff/users/:id/access', adminOnly, wrap(async (req, res) => {
+      const id = Number(req.params.id);
+      const u = (await pool.query('SELECT role FROM staff_users WHERE id = $1', [id])).rows[0];
+      if (!u) throw new HttpError(404, 'Account not found.');
+      if (u.role !== 'trainer') throw new HttpError(400, 'Only trainers get course assignments — admins always see every course.');
+      const courseId = Number(req.body?.courseId);
+      const course = (await pool.query('SELECT id FROM lms_courses WHERE id = $1', [courseId])).rows[0];
+      if (!course) throw new HttpError(400, 'Choose a course.');
+      const batch = req.body?.batch ? String(req.body.batch).trim() : null;
+      if (batch) {
+        const b = (await pool.query('SELECT 1 FROM fc_batches WHERE code = $1 AND course_id = $2', [batch, courseId])).rows[0];
+        if (!b) throw new HttpError(400, `“${batch}” is not a batch of this course.`);
+      }
+      if (!batch) {
+        // "All batches" replaces single-batch rows for this course
+        await pool.query('DELETE FROM staff_course_access WHERE staff_id = $1 AND course_id = $2 AND batch_code IS NOT NULL', [id, courseId]);
+      } else if ((await pool.query('SELECT 1 FROM staff_course_access WHERE staff_id = $1 AND course_id = $2 AND batch_code IS NULL', [id, courseId])).rows[0]) {
+        throw new HttpError(409, 'This trainer already has all batches of this course.');
+      }
+      await pool.query(
+        `INSERT INTO staff_course_access (staff_id, course_id, batch_code, created_by) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (staff_id, course_id, COALESCE(batch_code, '')) DO NOTHING`,
+        [id, courseId, batch, req.staff.name]
+      );
+      res.status(201).json({ access: await accessList(pool, id) });
+    }));
+
+    app.delete('/api/staff/access/:accessId', adminOnly, wrap(async (req, res) => {
+      const { rows } = await pool.query('DELETE FROM staff_course_access WHERE id = $1 RETURNING staff_id', [Number(req.params.accessId)]);
+      if (!rows[0]) throw new HttpError(404, 'Assignment not found.');
+      res.json({ access: await accessList(pool, rows[0].staff_id) });
     }));
 
     app.post('/api/staff/users', adminOnly, wrap(async (req, res) => {
@@ -240,7 +356,7 @@ export function createStaffAuth({ pool, checkAdminKey }) {
       const role = req.body?.role;
       if (!validUsername(username)) throw new HttpError(400, 'Username: 3–40 characters, letters, numbers, dot, dash or underscore.');
       if (!name || name.length > 100) throw new HttpError(400, 'Enter a name.');
-      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be admin or trainer.');
+      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be admin, trainer or accounts.');
       checkPassword(req.body?.password);
       const { rows } = await pool.query(
         `INSERT INTO staff_users (username, name, role, password_hash) VALUES ($1, $2, $3, $4)
@@ -260,7 +376,11 @@ export function createStaffAuth({ pool, checkAdminKey }) {
       if (id === req.staff.id && (active === false || (role && role !== 'admin'))) {
         throw new HttpError(400, 'You cannot disable or demote your own account.');
       }
-      if (role !== undefined && !ROLES.includes(role)) throw new HttpError(400, 'Role must be admin or trainer.');
+      if (role !== undefined && !ROLES.includes(role)) throw new HttpError(400, 'Role must be admin, trainer or accounts.');
+      const { phone: rawPhone, email: rawEmail } = req.body ?? {};
+      const phone = rawPhone === undefined ? user.phone : String(rawPhone ?? '').replace(/[^\d+]/g, '').slice(0, 20) || null;
+      const email = rawEmail === undefined ? user.email : String(rawEmail ?? '').trim() ? cleanEmail(rawEmail) : null;
+      if (rawEmail && String(rawEmail).trim() && !email) throw new HttpError(400, 'Enter a valid email address, or leave it empty.');
       const name = rawName === undefined ? user.name : cleanName(rawName);
       if (!name) throw new HttpError(400, 'Enter a name.');
       let hash = user.password_hash;
@@ -271,9 +391,9 @@ export function createStaffAuth({ pool, checkAdminKey }) {
       const updated = await pool.query(
         `UPDATE staff_users SET name = $2, role = $3, active = $4, password_hash = $5,
                 failed_logins = CASE WHEN $6 THEN 0 ELSE failed_logins END,
-                locked_until = CASE WHEN $6 THEN NULL ELSE locked_until END, updated_at = NOW()
+                locked_until = CASE WHEN $6 THEN NULL ELSE locked_until END, phone = $7, email = $8, updated_at = NOW()
           WHERE id = $1 RETURNING *`,
-        [id, name, role ?? user.role, active === undefined ? user.active : active === true, hash, password !== undefined]
+        [id, name, role ?? user.role, active === undefined ? user.active : active === true, hash, password !== undefined, phone, email]
       );
       // Keep at least one active admin
       const admins = await pool.query(`SELECT COUNT(*)::int AS n FROM staff_users WHERE role = 'admin' AND active`);
@@ -282,7 +402,7 @@ export function createStaffAuth({ pool, checkAdminKey }) {
         throw new HttpError(400, 'There must be at least one active admin.');
       }
       if (password !== undefined || active === false) await pool.query('DELETE FROM staff_sessions WHERE staff_id = $1', [id]);
-      res.json({ user: publicUser(updated.rows[0]) });
+      res.json({ user: { ...publicUser(updated.rows[0]), access: await accessList(pool, id) } });
     }));
 
     // ----- dashboard numbers -----
@@ -333,14 +453,42 @@ export function createStaffAuth({ pool, checkAdminKey }) {
           [batch]
         ),
       ]);
+      // "My courses" for a course-limited trainer, and today's classes for everyone (within their courses)
+      const scope = await staffScope(pool, req);
+      let myCourses = null;
+      if (scope !== null) {
+        const { rows } = await pool.query(
+          `SELECT c.id, c.title, c.title_bn, c.slug, b.code AS batch, b.is_current, to_char(b.start_date, 'YYYY-MM-DD') AS start_date,
+                  (SELECT COUNT(*)::int FROM lms_enrollments e WHERE e.course_id = c.id AND e.batch = b.code AND e.status <> 'withdrawn') AS students
+             FROM lms_courses c JOIN fc_batches b ON b.course_id = c.id
+            WHERE c.id = ANY($1) ORDER BY c.title, b.is_current DESC, b.start_date DESC NULLS LAST`,
+          [[...scope.keys()]]
+        );
+        myCourses = rows.filter((r) => allowsBatch(scope, r.id, r.batch)).map((r) => ({ courseId: r.id, title: r.title, titleBn: r.title_bn, slug: r.slug, batch: r.batch, isCurrent: r.is_current, startDate: r.start_date, students: r.students }));
+      }
+      const today = await pool.query(
+        `SELECT s.id, s.course_id, s.batch_code, s.title, s.starts_at, s.ends_at, s.mode, s.room, s.meeting_url, s.cancelled,
+                c.title AS course_title, m.day_no, u.name AS trainer_name
+           FROM class_sessions s JOIN lms_courses c ON c.id = s.course_id
+           LEFT JOIN lms_modules m ON m.id = s.module_id LEFT JOIN staff_users u ON u.id = s.trainer_id
+          WHERE (s.starts_at AT TIME ZONE 'Asia/Dhaka')::date = (NOW() AT TIME ZONE 'Asia/Dhaka')::date
+          ORDER BY s.starts_at`
+      ).catch(() => ({ rows: [] }));
+      const todayClasses = today.rows
+        .filter((r) => allowsBatch(scope, r.course_id, r.batch_code))
+        .map((r) => ({ id: r.id, courseTitle: r.course_title, batch: r.batch_code, title: r.title, day: r.day_no, startsAt: r.starts_at, endsAt: r.ends_at, mode: r.mode, room: r.room, meetingUrl: r.meeting_url, cancelled: r.cancelled, trainer: r.trainer_name }));
+      const unanswered = req.staff.role === 'accounts' ? 0 : await unansweredCount(pool, scope).catch(() => 0);
       res.json({
+        myCourses,
+        todayClasses,
+        unansweredQuestions: unanswered,
         batch,
         seatsTotal: current.seats,
         batchInfo: current,
         registrations: reg.rows[0],
-        money: req.staff.role === 'admin' ? money.rows[0] : null,
+        money: req.staff.role === 'admin' || req.staff.role === 'accounts' ? money.rows[0] : null,
         lms: lms.rows[0],
-        recentRegistrations: req.staff.role === 'admin' ? recentRegs.rows : [],
+        recentRegistrations: req.staff.role === 'admin' || req.staff.role === 'accounts' ? recentRegs.rows : [],
         recentQuizzes: recentQuiz.rows,
       });
     }));

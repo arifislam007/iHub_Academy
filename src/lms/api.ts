@@ -9,6 +9,8 @@ export type ModuleOverview = {
   day: number;
   titleBn: string;
   titleEn: string;
+  /** Topic tags set by staff */
+  topics?: string[];
   unlocked: boolean;
   slides: number;
   /** YouTube videos students can watch in this day */
@@ -54,6 +56,35 @@ export type Enrollment = {
 export const dayDone = (m: ModuleOverview) =>
   m.quiz.state === 'submitted' || (m.quiz.kind === 'none' && m.unlocked && m.progress.total > 0 && m.progress.done >= m.progress.total);
 
+/** One class in the routine (Bangladesh time; online classes have a meeting link) */
+export type ClassSession = {
+  id: number;
+  courseId: number;
+  courseTitle: string | null;
+  courseTitleBn: string | null;
+  batch: string;
+  day: number | null;
+  dayTitle: string | null;
+  title: string | null;
+  startsAt: string;
+  endsAt: string;
+  mode: 'onsite' | 'online';
+  room: string | null;
+  meetingUrl: string | null;
+  trainer: string | null;
+  cancelled: boolean;
+  note: string | null;
+};
+
+export type AttendanceSummary = { present: number; late: number; absent: number; excused: number; total: number; percent: number | null };
+export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
+
+export type StudentNotice = { id: number; title: string; body: string; pinned: boolean; publishAt: string; courseTitle: string | null; batch: string | null; read: boolean };
+
+export type PaymentLine = { ref: string; course: string; batch: string; what: string; amount: number; listPrice: number | null; discount: number; coupon: string | null; channel: string; method: string | null; status: 'paid' | 'pending' | 'failed' | 'cancelled'; date: string; receiptKey: string | null };
+export type DueLine = { ref: string; course: string; batch: string; what: string; amount: number; since: string };
+export type Payments = { history: PaymentLine[]; dues: DueLine[]; paidTotal: number; dueTotal: number };
+
 export type Certificate = { certificateNo: string; issuedAt: string; course: { title: string; titleBn: string } };
 
 export type Me = {
@@ -61,6 +92,14 @@ export type Me = {
   enrollments: Enrollment[];
   /** Every certificate earned, also from courses that have ended */
   certificates: Certificate[];
+  /** Attendance summary per course (present + late count as attended; excused left out) */
+  attendance?: { enrollmentId: number; summary: AttendanceSummary }[];
+  /** Assignments still to hand in, graded count, and the next few */
+  assignments?: { todo: number; graded: number; next: { id: number; title: string; dueAt: string | null; courseTitleBn: string }[] };
+  /** Notice board: unread count + newest */
+  notices?: { unread: number; latest: { id: number; title: string; pinned: boolean; publishAt: string; read: boolean }[] };
+  /** Next classes within 7 days */
+  upcomingClasses?: ClassSession[];
   /** Courses asked for with "pay cash at the centre", waiting for staff to confirm */
   cashRequests?: { orderId: string; amount: number; batch: string; createdAt: string; course: { title: string; titleBn: string } }[];
 };

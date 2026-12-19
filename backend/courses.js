@@ -15,6 +15,7 @@ import { hashSecret, HttpError } from './authUtil.js';
 import { generatePin, UPLOAD_ROOT } from './lms.js';
 import { cleanEmail, maskEmail, sendMail, enrolledMail, portalUrl } from './mailer.js';
 import { recordCashOrder } from './shop.js';
+import { makeScopeGuard, staffScope, allowsCourse, allowsBatch } from './access.js';
 import { courseBatch, courseCurrentBatch } from './batches.js';
 import {
   readSheet, parseQuestionRows, parseContentRows, toCsv, questionsToRows, contentToRows, QUESTION_TEMPLATE, CONTENT_TEMPLATE,
@@ -131,6 +132,8 @@ const publicDay = (m) => ({
   files: m.files ?? 0,
   hasGuide: Boolean(m.content?.guide),
   hasPractice: Boolean(m.content?.practice),
+  /** Topic tags, comma separated in storage */
+  topics: m.topics ? m.topics.split(',').map((t) => t.trim()).filter(Boolean) : [],
 });
 
 const publicQuestion = (q) => ({
@@ -152,7 +155,8 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
     legacyHeaders: false,
     message: { error: 'Too many requests. Please try again later.' },
   });
-  const trainer = [limiter, requireTrainer];
+  // Trainers limited to their assigned courses/batches (see access.js)
+  const trainer = [limiter, requireTrainer, makeScopeGuard(pool)];
   const admin = [limiter, requireAdmin];
   const base = '/api/lms/admin';
 
@@ -250,7 +254,8 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
               (SELECT COUNT(*)::int FROM lms_questions q WHERE q.course_id = c.id AND q.active AND q.qtype = 'mcq') AS questions
          FROM lms_courses c ORDER BY (c.source = 'builtin') DESC, c.created_at`
     );
-    res.json({ courses: rows.map(publicCourse) });
+    const scope = await staffScope(pool, req);
+    res.json({ courses: rows.filter((c) => allowsCourse(scope, c.id)).map(publicCourse), limited: scope !== null });
   }));
 
   app.get(`${base}/courses/:id`, ...trainer, wrap(async (req, res) => {
@@ -265,7 +270,8 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
         [course.id]
       ),
     ]);
-    res.json({ course: publicCourse(course), days, batches: batches.rows });
+    const scope = await staffScope(pool, req);
+    res.json({ course: publicCourse(course), days, batches: batches.rows.filter((b) => allowsBatch(scope, course.id, b.batch)) });
   }));
 
   app.post(`${base}/courses`, ...admin, wrap(async (req, res) => {
@@ -391,9 +397,16 @@ export function registerCourseRoutes(app, { pool, requireAdmin, requireTrainer }
     if (quiz.kind !== m.quiz_kind && Number((await pool.query('SELECT COUNT(*) FROM lms_attempts WHERE module_id = $1', [m.id])).rows[0].count)) {
       throw new HttpError(409, 'Students have already taken this quiz, so its type cannot change. You can still change the number of questions and the time.');
     }
+    // Topics: a list (or comma-separated text) of short tags; works for built-in courses too
+    let topics = m.topics ?? null;
+    if (b.topics !== undefined) {
+      const list = (Array.isArray(b.topics) ? b.topics : String(b.topics ?? '').split(','))
+        .map((t) => String(t).replace(/[,\s]+/g, ' ').trim().slice(0, 40)).filter(Boolean);
+      topics = [...new Set(list)].slice(0, 12).join(', ').slice(0, 300) || null;
+    }
     await pool.query(
-      `UPDATE lms_modules SET title_bn = $2, title_en = $3, quiz_kind = $4, quiz_questions = $5, quiz_minutes = $6 WHERE id = $1`,
-      [m.id, titles.titleBn, titles.titleEn, quiz.kind, quiz.questions, quiz.minutes]
+      `UPDATE lms_modules SET title_bn = $2, title_en = $3, quiz_kind = $4, quiz_questions = $5, quiz_minutes = $6, topics = $7 WHERE id = $1`,
+      [m.id, titles.titleBn, titles.titleEn, quiz.kind, quiz.questions, quiz.minutes, topics]
     );
     res.json({ days: await courseDays(m.course_id) });
   }));

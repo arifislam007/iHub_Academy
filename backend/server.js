@@ -15,6 +15,15 @@ import { registerCampaignRoutes, seedFreeCampaign, CAMPAIGN_CONTENT_PATH } from 
 import { registerRegistrationRoutes } from './registrations.js';
 import { MAILER_SCHEMA, registerEmailRoutes } from './mailer.js';
 import { registerStudentAccountRoutes } from './students.js';
+import { ACCESS_SCHEMA } from './access.js';
+import { ROUTINE_SCHEMA, registerRoutineRoutes } from './routine.js';
+import { ATTENDANCE_SCHEMA, registerAttendanceRoutes } from './attendance.js';
+import { NOTICES_SCHEMA, registerNoticeRoutes } from './notices.js';
+import { registerPaymentRoutes } from './payments.js';
+import { ASSIGNMENTS_SCHEMA, registerAssignmentRoutes } from './assignments.js';
+import { DISCUSSION_SCHEMA, registerDiscussionRoutes } from './discussion.js';
+import { registerAdminRoutes } from './admin.js';
+import { registerReceiptRoutes } from './receipts.js';
 import { isShurjoPayConfigured, SP_ENDPOINT, SP_PREFIX } from './shurjopay.js';
 
 const { Pool } = pg;
@@ -123,6 +132,8 @@ function checkAdminKey(req) {
 const staffAuth = createStaffAuth({ pool, checkAdminKey });
 const requireAdmin = staffAuth.requireStaff(['admin']);
 const requireTrainer = staffAuth.requireStaff(['admin', 'trainer']);
+// Payments only: registrations, dues, recording cash, money reports
+const requirePayments = staffAuth.requireStaff(['admin', 'accounts']);
 
 // Get recent contacts (admin-only)
 app.get('/api/contacts', adminLimiter, requireAdmin, async (req, res) => {
@@ -226,22 +237,38 @@ app.post('/api/contacts', submitLimiter, async (req, res) => {
 });
 
 // Free Computer Course campaign (registration, shurjoPay, certificates)
-registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter, escapeCsv });
+registerFreeCourseRoutes(app, { pool, requireAdmin, requirePayments, adminLimiter, escapeCsv });
 
 // Student LMS (login, daily quizzes, results) and its staff tools
 const lmsAuth = registerLmsRoutes(app, { pool, requireStaff: requireTrainer });
 
 // Buying courses (website + student portal), shurjoPay, automatic enrollment
-registerShopRoutes(app, { pool, ...lmsAuth, requireAdmin, requireTrainer });
+registerShopRoutes(app, { pool, ...lmsAuth, requireAdmin, requireTrainer, requirePayments });
 
 // Student sign-up, "Forgot PIN", profile picture and email
 registerStudentAccountRoutes(app, { pool, ...lmsAuth });
+
+// Class routine (staff timetable, student "my classes", online class links)
+registerRoutineRoutes(app, { pool, requireTrainer, requireStudent: lmsAuth.requireStudent });
+
+// Attendance, notice board, payment history and dues
+registerAttendanceRoutes(app, { pool, requireTrainer, requireStudent: lmsAuth.requireStudent });
+registerNoticeRoutes(app, { pool, requireTrainer, ...lmsAuth });
+registerPaymentRoutes(app, { pool, requireAdmin: requirePayments, requireStudent: lmsAuth.requireStudent });
+
+// Assignments, discussion, admin tools (students, reports, site details)
+registerAssignmentRoutes(app, { pool, requireTrainer, ...lmsAuth });
+registerDiscussionRoutes(app, { pool, requireTrainer, ...lmsAuth });
+registerAdminRoutes(app, { pool, requireAdmin, requirePayments });
+
+// Money receipts (students: their own; admin/accounts: view and email)
+registerReceiptRoutes(app, { pool, requirePayments, requireStudent: lmsAuth.requireStudent });
 
 // Campaign landing pages and coupons (admins)
 registerCampaignRoutes(app, { pool, requireAdmin });
 
 // All sign-ups from every course and batch (staff Registrations page)
-registerRegistrationRoutes(app, { pool, requireAdmin });
+registerRegistrationRoutes(app, { pool, requireAdmin: requirePayments });
 
 // Outgoing email (SMTP) settings, test and log — admins only
 registerEmailRoutes(app, { pool, requireAdmin, limiter: rateLimit({ windowMs: 15 * 60 * 1000, limit: 200, standardHeaders: 'draft-7', legacyHeaders: false }) });
@@ -287,6 +314,13 @@ app.use((err, req, res, next) => {
     await pool.query(STAFF_SCHEMA_SQL);
     await pool.query(BATCH_SCHEMA_SQL);
     await pool.query(SHOP_SCHEMA_SQL);
+    await pool.query(ACCESS_SCHEMA); // trainer course assignments, staff profile
+    await pool.query(ROUTINE_SCHEMA); // class routine
+    await pool.query(ATTENDANCE_SCHEMA); // attendance marks
+    await pool.query(NOTICES_SCHEMA); // notice board
+    await pool.query(ASSIGNMENTS_SCHEMA); // assignments + submissions
+    await pool.query(DISCUSSION_SCHEMA); // discussion threads + posts
+    await pool.query('ALTER TABLE lms_modules ADD COLUMN IF NOT EXISTS topics VARCHAR(300)'); // topic tags per day
     await seedBatches(pool);
     const courses = await seedLmsContent(pool);
     await linkBatchesToCourses(pool); // every batch belongs to one course

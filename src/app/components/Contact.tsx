@@ -1,10 +1,11 @@
 import { MapPin, Phone, Clock, Mail, Send, CheckCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { MAP_URL } from '../lib/siteData';
+import { useSiteSettings } from '../lib/siteSettings';
 import { queryParam } from '../lib/router';
 
 export function Contact() {
+  const site = useSiteSettings();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -98,10 +99,10 @@ export function Contact() {
   };
 
   const infoItems = [
-    { icon: MapPin, title: 'Address', lines: ['756 West Sewrapara, Mirpur, Dhaka', 'Open in Google Maps'], href: MAP_URL },
-    { icon: Phone, title: 'Phone', lines: ['01835350647'], href: 'tel:01835350647' },
-    { icon: Clock, title: 'Office Hours', lines: ['Saturday to Thursday', '9 AM to 6 PM'] },
-    { icon: Mail, title: 'Email', lines: ['info@sombhabona.com'], href: 'mailto:info@sombhabona.com' },
+    { icon: MapPin, title: 'Address', lines: [site.address, 'Open in Google Maps'], href: site.mapUrl },
+    { icon: Phone, title: 'Phone', lines: [site.helpline], href: `tel:${site.helpline}` },
+    { icon: Clock, title: 'Office Hours', lines: [site.officeHours] },
+    { icon: Mail, title: 'Email', lines: [site.email], href: `mailto:${site.email}` },
   ];
 
   return (

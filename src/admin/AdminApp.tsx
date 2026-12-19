@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AtSign, BookCopy, CalendarDays, Megaphone, TicketPercent, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
+  AtSign, BookCopy, CalendarClock, CalendarDays, ClipboardCheck, Wallet, Bell, FileText, MessagesSquare, Contact, BarChart3, Globe, Megaphone, TicketPercent, CalendarRange, ClipboardList, GraduationCap, KeyRound, LayoutDashboard, LogOut, Mail, Menu, Presentation, ShieldCheck, Users, X,
 } from 'lucide-react';
 import { staffApi, STAFF_EXPIRED, type Role, type StaffUser } from './api';
 import { StaffLogin } from './Login';
@@ -16,23 +16,42 @@ import { Contacts } from './pages/Contacts';
 import { StaffUsers } from './pages/StaffUsers';
 import { Account } from './pages/Account';
 import { EmailSettings } from './pages/EmailSettings';
+import { Routine } from './pages/Routine';
+import { Attendance } from './pages/Attendance';
+import { Notices } from './pages/Notices';
+import { Dues } from './pages/Dues';
+import { Assignments } from './pages/Assignments';
+import { Discussion } from './pages/Discussion';
+import { Students } from './pages/Students';
+import { Reports } from './pages/Reports';
+import { SiteSettings } from './pages/SiteSettings';
+import { StaffAvatar } from './pages/StaffUsers';
 
-type PageId = 'campaigns' | 'coupons' | 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'contacts' | 'staff' | 'email' | 'account';
+type PageId = 'campaigns' | 'coupons' | 'dashboard' | 'batches' | 'registrations' | 'courses' | 'materials' | 'schedule' | 'students' | 'routine' | 'attendance' | 'notices' | 'dues' | 'assignments' | 'discussion' | 'people' | 'reports' | 'site' | 'contacts' | 'staff' | 'email' | 'account';
 
 const PAGES: { id: PageId; label: string; title: string; hint: string; icon: typeof LayoutDashboard; roles: Role[]; group: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard, roles: ['admin', 'trainer'], group: '' },
+  { id: 'dashboard', label: 'Dashboard', title: 'Dashboard', hint: 'Today at a glance', icon: LayoutDashboard, roles: ['admin', 'trainer', 'accounts'], group: '' },
   { id: 'batches', label: 'Batches', title: 'Batches', hint: 'Batches of each course: dates, seats, admission and which batch new students join', icon: CalendarRange, roles: ['admin'], group: 'Admissions' },
-  { id: 'registrations', label: 'Registrations', title: 'Registrations & payments', hint: 'Every sign-up from every course and batch — filter by course, batch and date; new ones appear automatically', icon: ClipboardList, roles: ['admin'], group: 'Admissions' },
+  { id: 'dues', label: 'Dues', title: 'Dues — money to collect', hint: 'Pay-at-centre registrations, unpaid free-course fees and online payments that did not finish', icon: Wallet, roles: ['admin', 'accounts'], group: 'Admissions' },
+  { id: 'registrations', label: 'Registrations', title: 'Registrations & payments', hint: 'Every sign-up from every course and batch — filter by course, batch and date; new ones appear automatically', icon: ClipboardList, roles: ['admin', 'accounts'], group: 'Admissions' },
+  { id: 'people', label: 'All students', title: 'All students', hint: 'Every student: search, profile, courses, payments; correct name, mobile or email; reset PIN', icon: Contact, roles: ['admin'], group: 'Admissions' },
   { id: 'courses', label: 'Courses', title: 'Courses', hint: 'Create a course, set up its days and quizzes, then add materials and students', icon: BookCopy, roles: ['admin'], group: 'Learning portal' },
   { id: 'materials', label: 'Class materials', title: 'Class materials', hint: 'Slides, videos, files, guided lab, practice and quiz questions for each day — present in class and see each student’s progress', icon: Presentation, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'schedule', label: 'Days & quizzes', title: 'Days & quiz windows', hint: 'Open each day for students and set when its quiz runs', icon: CalendarDays, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'routine', label: 'Class routine', title: 'Class routine', hint: 'When and where each batch has class — at the centre or online with a meeting link', icon: CalendarClock, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'attendance', label: 'Attendance', title: 'Attendance', hint: 'Take attendance for a batch and see each student’s attendance', icon: ClipboardCheck, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'notices', label: 'Notices', title: 'Notice board', hint: 'Announcements students see on their learning portal — for everyone, a course or a batch', icon: Bell, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'assignments', label: 'Assignments', title: 'Assignments', hint: 'Set work for a course or batch, see who submitted, grade with marks and feedback', icon: FileText, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'discussion', label: 'Discussion', title: 'Discussion', hint: 'Students’ questions in your courses — answer, pin, lock or hide', icon: MessagesSquare, roles: ['admin', 'trainer'], group: 'Learning portal' },
   { id: 'students', label: 'Students & results', title: 'Students & results', hint: 'Enroll, send PINs, follow progress and approve completion', icon: GraduationCap, roles: ['admin', 'trainer'], group: 'Learning portal' },
+  { id: 'reports', label: 'Reports', title: 'Reports', hint: 'Money by month, course and method; enrollments; attendance by batch; trainers’ classes', icon: BarChart3, roles: ['admin', 'accounts'], group: 'Reports' },
   { id: 'campaigns', label: 'Campaigns', title: 'Campaign landing pages', hint: 'Landing pages for a course: text, banner, offer price, countdown and sections', icon: Megaphone, roles: ['admin'], group: 'Marketing' },
   { id: 'coupons', label: 'Coupons', title: 'Coupons & offers', hint: 'Discount codes: % or taka off, dates, uses and which courses or campaigns', icon: TicketPercent, roles: ['admin'], group: 'Marketing' },
   { id: 'contacts', label: 'Contact messages', title: 'Contact messages', hint: 'Messages sent from the website contact form', icon: Mail, roles: ['admin'], group: 'Website' },
   { id: 'staff', label: 'Staff accounts', title: 'Staff accounts', hint: 'Who can sign in to this portal', icon: ShieldCheck, roles: ['admin'], group: 'Settings' },
+  { id: 'site', label: 'Site details', title: 'Site details', hint: 'Helpline, WhatsApp, email, address, map, social links and brochure shown on the website', icon: Globe, roles: ['admin'], group: 'Settings' },
   { id: 'email', label: 'Email (SMTP)', title: 'Email (SMTP)', hint: 'Mail server for purchase confirmations, login details and PINs sent to students', icon: AtSign, roles: ['admin'], group: 'Settings' },
-  { id: 'account', label: 'My account', title: 'My account', hint: 'Change your password', icon: KeyRound, roles: ['admin', 'trainer'], group: 'Settings' },
+  { id: 'account', label: 'My account', title: 'My account', hint: 'Change your password', icon: KeyRound, roles: ['admin', 'trainer', 'accounts'], group: 'Settings' },
 ];
 
 const pageFromHash = (): PageId => {
@@ -91,7 +110,8 @@ export function AdminApp() {
       </div>
     );
   }
-  if (status === 'login' || !user) return <StaffLogin onSuccess={(u) => { setUser(u); setStatus('ready'); }} />;
+  // After signing in, load the full profile (photo, assigned courses) — the login reply has only the basics
+  if (status === 'login' || !user) return <StaffLogin onSuccess={(u) => { setUser(u); setStatus('ready'); loadMe(); }} />;
 
   const allowed = PAGES.filter((p) => p.roles.includes(user.role));
   const current = allowed.find((p) => p.id === page) ?? allowed[0];
@@ -137,7 +157,11 @@ export function AdminApp() {
       {nav}
       <div className="space-y-2 p-4">
         <div className="flex items-center gap-3 rounded-2xl bg-white/10 p-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sunrise font-bold text-ink">{initials(user.name)}</span>
+          {user.photoUrl ? (
+            <StaffAvatar name={user.name} photoUrl={user.photoUrl} size="h-10 w-10" />
+          ) : (
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sunrise font-bold text-ink">{initials(user.name)}</span>
+          )}
           <span className="min-w-0">
             <span className="block truncate font-semibold text-white">{user.name}</span>
             <span className="block text-xs text-white/60"><span className="capitalize">{user.role}</span> · @{user.username}</span>
@@ -174,7 +198,11 @@ export function AdminApp() {
             <Menu className="h-6 w-6" />
           </button>
           <span className="font-bold">{current.label}</span>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-bold text-white" aria-hidden="true">{initials(user.name)}</span>
+          {user.photoUrl ? (
+            <StaffAvatar name={user.name} photoUrl={user.photoUrl} size="h-9 w-9" />
+          ) : (
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-bold text-white" aria-hidden="true">{initials(user.name)}</span>
+          )}
         </header>
 
         <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
@@ -194,7 +222,16 @@ export function AdminApp() {
           {current.id === 'contacts' && <Contacts />}
           {current.id === 'staff' && <StaffUsers me={user} />}
           {current.id === 'email' && <EmailSettings />}
-          {current.id === 'account' && <Account user={user} />}
+          {current.id === 'routine' && <Panel><Routine /></Panel>}
+          {current.id === 'attendance' && <Panel><Attendance /></Panel>}
+          {current.id === 'notices' && <Panel><Notices /></Panel>}
+          {current.id === 'dues' && <Panel><Dues /></Panel>}
+          {current.id === 'assignments' && <Panel><Assignments /></Panel>}
+          {current.id === 'discussion' && <Panel><Discussion /></Panel>}
+          {current.id === 'people' && <Panel><Students /></Panel>}
+          {current.id === 'reports' && <Panel><Reports moneyOnly={user.role === 'accounts'} /></Panel>}
+          {current.id === 'site' && <Panel><SiteSettings /></Panel>}
+          {current.id === 'account' && <Account user={user} onChanged={loadMe} />}
         </main>
       </div>
     </div>

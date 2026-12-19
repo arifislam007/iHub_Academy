@@ -13,6 +13,7 @@ import { normalizePhone, siteUrl, returnBaseUrl } from './freeCourse.js';
 import { hashSecret, HttpError } from './authUtil.js';
 import { generatePin } from './lms.js';
 import { cleanEmail, maskEmail, sendMail, purchaseMail, cashRequestMail, portalUrl } from './mailer.js';
+import { makeScopeGuard } from './access.js';
 
 export const SHOP_SCHEMA_SQL = `
 ALTER TABLE lms_courses ADD COLUMN IF NOT EXISTS price NUMERIC(10, 2) NOT NULL DEFAULT 0;
@@ -356,7 +357,8 @@ export async function settleOrder(pool, order) {
   return status;
 }
 
-export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader, requireAdmin, requireTrainer }) {
+export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader, requireAdmin, requireTrainer, requirePayments = requireAdmin }) {
+  const scopeGuard = makeScopeGuard(pool);
   const limit = (windowMs, n, message) => rateLimit({ windowMs, limit: n, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: message } });
   const buyLimiter = limit(15 * 60 * 1000, 10, 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন অথবা 01835350647 নম্বরে কল করুন।');
   const readLimiter = limit(60 * 1000, 60, 'Too many requests. Please try again shortly.');
@@ -656,7 +658,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     listPrice: o.list_price === null ? null : money(o.list_price), discount: money(o.discount ?? 0), couponCode: o.coupon_code, campaign: o.campaign_slug ?? null,
   });
 
-  app.get('/api/lms/admin/courses/:id/orders', staffLimiter, requireTrainer, wrap(async (req, res) => {
+  app.get('/api/lms/admin/courses/:id/orders', staffLimiter, requireTrainer, scopeGuard, wrap(async (req, res) => {
     const id = Number(req.params.id);
     const [orders, totals] = await Promise.all([
       pool.query(
@@ -680,7 +682,7 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
 
   // Cash received at the centre for an unpaid order (a cash request, or an online payment that did not
   // go through): mark it paid and enroll the student. Login details are emailed when there is an email.
-  app.post('/api/lms/admin/orders/:id/confirm-cash', staffLimiter, requireAdmin, wrap(async (req, res) => {
+  app.post('/api/lms/admin/orders/:id/confirm-cash', staffLimiter, requirePayments, wrap(async (req, res) => {
     const { rows } = await pool.query('SELECT * FROM lms_orders WHERE id = $1', [Number(req.params.id)]);
     const order = rows[0];
     if (!order) throw new HttpError(404, 'Order not found');
@@ -726,14 +728,14 @@ export function registerShopRoutes(app, { pool, requireStudent, requireLmsHeader
     });
   }));
 
-  app.post('/api/lms/admin/orders/:id/cancel-cash', staffLimiter, requireAdmin, wrap(async (req, res) => {
+  app.post('/api/lms/admin/orders/:id/cancel-cash', staffLimiter, requirePayments, wrap(async (req, res) => {
     const { rowCount } = await pool.query(`UPDATE lms_orders SET status = 'cancelled', sp_message = $2 WHERE id = $1 AND status = 'cash_due'`, [Number(req.params.id), `Cash request cancelled by ${req.staff?.name ?? 'staff'}`]);
     if (!rowCount) throw new HttpError(409, 'Only a request that is waiting for cash can be cancelled.');
     res.json({ status: 'cancelled' });
   }));
 
   // Ask shurjoPay again (e.g. the buyer closed the page before coming back)
-  app.post('/api/lms/admin/orders/:id/reverify', staffLimiter, requireAdmin, wrap(async (req, res) => {
+  app.post('/api/lms/admin/orders/:id/reverify', staffLimiter, requirePayments, wrap(async (req, res) => {
     const { rows } = await pool.query('SELECT * FROM lms_orders WHERE id = $1', [Number(req.params.id)]);
     if (!rows[0]) throw new HttpError(404, 'Order not found');
     const status = await settleOrder(pool, rows[0]);

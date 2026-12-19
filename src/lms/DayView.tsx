@@ -99,6 +99,11 @@ export function DayView({ moduleId, me }: { moduleId: number; me: Me }) {
           <div className="min-w-0">
             <p className="text-sm font-bold text-shonar">দিন {bn(day.day)}{day.quiz.kind === 'final' ? ' · ফাইনাল' : ''}</p>
             <h1 className="text-xl font-bold leading-snug sm:text-2xl">{day.titleBn}</h1>
+            {!!day.topics?.length && (
+              <p className="mt-2 flex flex-wrap gap-1.5" aria-label="বিষয়">
+                {day.topics.map((t) => <span key={t} className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-semibold text-shonar">{t}</span>)}
+              </p>
+            )}
             <p className="text-sm text-ink/60">{day.titleEn}</p>
           </div>
         </div>

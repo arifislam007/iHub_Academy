@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { GraduationCap, LayoutDashboard, LogOut, Phone, ShoppingBag, UserRound } from 'lucide-react';
+import { Bell, CalendarClock, FileText, GraduationCap, MessagesSquare, LayoutDashboard, LogOut, Phone, ShoppingBag, UserRound } from 'lucide-react';
 import { HELPLINE } from '../app/lib/freeCourse';
-import { api, ApiError, go, SESSION_EXPIRED, type Me } from './api';
+import { api, ApiError, bn, go, SESSION_EXPIRED, type Me } from './api';
 import { Login } from './Login';
 import { Dashboard } from './Dashboard';
 import { DayView } from './DayView';
@@ -9,22 +9,41 @@ import { QuizRunner } from './QuizRunner';
 import { ResultView } from './ResultView';
 import { Profile } from './Profile';
 import { Shop } from './Shop';
+import { Routine } from './Routine';
+import { Notices } from './Notices';
+import { AssignmentList, AssignmentView } from './Assignments';
+import { DiscussionList, DiscussionThread } from './Discussion';
+import { ReceiptView } from './ReceiptView';
 import { Avatar, Spinner } from './ui';
 
-type Route = { name: 'home' } | { name: 'day'; id: number } | { name: 'quiz'; id: number } | { name: 'result'; id: number } | { name: 'profile' } | { name: 'shop' };
+type Route = { name: 'home' } | { name: 'day'; id: number } | { name: 'quiz'; id: number } | { name: 'result'; id: number } | { name: 'profile' } | { name: 'shop' } | { name: 'routine' } | { name: 'notices' } | { name: 'assignments' } | { name: 'assignment'; id: number } | { name: 'discussion' } | { name: 'thread'; id: number } | { name: 'receipt'; key: string };
 
 function parseRoute(hash: string): Route {
   const m = hash.match(/^#\/(day|quiz|result)\/(\d+)$/);
   if (m) return { name: m[1] as 'day' | 'quiz' | 'result', id: Number(m[2]) };
   if (hash === '#/profile') return { name: 'profile' };
+  if (hash === '#/routine') return { name: 'routine' };
+  if (hash === '#/notices') return { name: 'notices' };
+  if (hash === '#/assignments') return { name: 'assignments' };
+  if (hash === '#/discussion') return { name: 'discussion' };
+  const a = hash.match(/^#\/assignment\/(\d+)$/);
+  if (a) return { name: 'assignment', id: Number(a[1]) };
+  const t = hash.match(/^#\/discussion\/(\d+)$/);
+  if (t) return { name: 'thread', id: Number(t[1]) };
+  const rc = hash.match(/^#\/receipt\/([of]\d{1,9})$/);
+  if (rc) return { name: 'receipt', key: rc[1] };
   if (hash.split('?')[0] === '#/shop') return { name: 'shop' };
   return { name: 'home' };
 }
 
 const NAV = [
   { href: '#/', label: 'ড্যাশবোর্ড', icon: LayoutDashboard, match: (r: Route) => r.name === 'home' || r.name === 'day' || r.name === 'result' },
+  { href: '#/assignments', label: 'অ্যাসাইনমেন্ট', icon: FileText, match: (r: Route) => r.name === 'assignments' || r.name === 'assignment', desktopOnly: true },
+  { href: '#/discussion', label: 'প্রশ্ন ও আলোচনা', icon: MessagesSquare, match: (r: Route) => r.name === 'discussion' || r.name === 'thread', desktopOnly: true },
+  { href: '#/notices', label: 'নোটিশ', icon: Bell, match: (r: Route) => r.name === 'notices', desktopOnly: true },
+  { href: '#/routine', label: 'ক্লাস রুটিন', short: 'রুটিন', icon: CalendarClock, match: (r: Route) => r.name === 'routine' },
   { href: '#/shop', label: 'আরও কোর্স', short: 'কোর্স', icon: ShoppingBag, match: (r: Route) => r.name === 'shop' },
-  { href: '#/profile', label: 'প্রোফাইল ও ফলাফল', short: 'প্রোফাইল', icon: UserRound, match: (r: Route) => r.name === 'profile' },
+  { href: '#/profile', label: 'প্রোফাইল ও ফলাফল', short: 'প্রোফাইল', icon: UserRound, match: (r: Route) => r.name === 'profile' || r.name === 'receipt' },
 ];
 
 
@@ -103,6 +122,8 @@ export function LmsApp() {
     );
   }
 
+  const unread = me.notices?.unread ?? 0;
+
   // During a quiz: no menus, so nothing pulls the student away by accident
   const focusMode = route.name === 'quiz';
 
@@ -140,6 +161,7 @@ export function LmsApp() {
                 >
                   <n.icon className="h-5 w-5" aria-hidden="true" />
                   {n.label}
+                  {n.href === '#/notices' && unread > 0 && <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${active ? 'bg-white text-shonar' : 'bg-sunrise text-ink'}`}>{bn(unread)}</span>}
                 </a>
               );
             })}
@@ -172,9 +194,15 @@ export function LmsApp() {
             {focusMode ? (
               <span className="truncate text-sm text-ink/60">{me.student.name}</span>
             ) : (
-              <a href="#/profile" aria-label="প্রোফাইল">
-                <Avatar name={me.student.name} photoUrl={me.student.photoUrl} size="h-9 w-9" text="text-sm" />
-              </a>
+              <span className="flex items-center gap-2">
+                <a href="#/notices" className="relative rounded-full p-2 text-ink/70 hover:bg-mint" aria-label={unread ? `নোটিশ — ${bn(unread)}টি নতুন` : 'নোটিশ'}>
+                  <Bell className="h-5 w-5" aria-hidden="true" />
+                  {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[0.65rem] font-bold text-white">{bn(unread)}</span>}
+                </a>
+                <a href="#/profile" aria-label="প্রোফাইল">
+                  <Avatar name={me.student.name} photoUrl={me.student.photoUrl} size="h-9 w-9" text="text-sm" />
+                </a>
+              </span>
             )}
           </div>
         </header>
@@ -186,14 +214,21 @@ export function LmsApp() {
           {route.name === 'result' && <ResultView attemptId={route.id} me={me} />}
           {route.name === 'profile' && <Profile me={me} onLogout={logout} onChanged={loadMe} />}
           {route.name === 'shop' && <Shop onEnrolled={loadMe} />}
+          {route.name === 'routine' && <Routine />}
+          {route.name === 'notices' && <Notices onRead={loadMe} />}
+          {route.name === 'assignments' && <AssignmentList />}
+          {route.name === 'assignment' && <AssignmentView key={route.id} id={route.id} />}
+          {route.name === 'discussion' && <DiscussionList />}
+          {route.name === 'thread' && <DiscussionThread key={route.id} id={route.id} />}
+          {route.name === 'receipt' && <ReceiptView key={route.key} receiptKey={route.key} />}
         </main>
       </div>
 
       {/* Phone bottom tab bar */}
       {!focusMode && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="মেনু">
-          <div className="grid grid-cols-4">
-            {NAV.map((n) => {
+          <div className="grid grid-cols-5">
+            {NAV.filter((n) => !n.desktopOnly).map((n) => {
               const active = n.match(route);
               return (
                 <a key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={`flex flex-col items-center gap-1 py-2.5 text-xs font-semibold ${active ? 'text-shonar' : 'text-ink/60'}`}>

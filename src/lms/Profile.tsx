@@ -4,6 +4,7 @@ import { HELPLINE } from '../app/lib/freeCourse';
 import { api, bn, dayDone, uploadPhoto, type Enrollment, type Me } from './api';
 import { Avatar, DayIcon, pct, ProgressBar, ProgressRing } from './ui';
 import { AllCoursesList } from './Shop';
+import { AttendanceSection, PaymentsSection } from './Records';
 
 export function Profile({ me, onLogout, onChanged }: { me: Me; onLogout: () => void; onChanged: () => void }) {
   return (
@@ -22,6 +23,8 @@ export function Profile({ me, onLogout, onChanged }: { me: Me; onLogout: () => v
           {me.enrollments.map((e) => (
             <CourseResults key={e.enrollmentId} enrollment={e} />
           ))}
+          <AttendanceSection />
+          <PaymentsSection />
           <AllCoursesList />
         </div>
 

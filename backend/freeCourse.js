@@ -340,7 +340,7 @@ const REGISTRATION_LIST_SQL = `
    GROUP BY r.id, c.id
    ORDER BY r.created_at DESC`;
 
-export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter, escapeCsv }) {
+export function registerFreeCourseRoutes(app, { pool, requireAdmin, requirePayments = requireAdmin, adminLimiter, escapeCsv }) {
   const registerLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 8,
@@ -591,7 +591,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
 
   const adminBase = '/api/free-course/admin';
 
-  app.get(`${adminBase}/registrations`, adminLimiter, requireAdmin, async (req, res) => {
+  app.get(`${adminBase}/registrations`, adminLimiter, requirePayments, async (req, res) => {
     // ?batch=all lists every batch; default is the current batch
     const q = typeof req.query.batch === 'string' ? req.query.batch.slice(0, 20) : '';
     try {
@@ -614,7 +614,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
     }
   });
 
-  app.get(`${adminBase}/registrations/export`, adminLimiter, requireAdmin, async (req, res) => {
+  app.get(`${adminBase}/registrations/export`, adminLimiter, requirePayments, async (req, res) => {
     try {
       const { rows } = await pool.query(REGISTRATION_LIST_SQL, [null]);
       const headers = [
@@ -658,7 +658,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
   });
 
   // Record a cash payment taken at the center
-  app.post(`${adminBase}/registrations/:id/cash`, adminLimiter, requireAdmin, async (req, res) => {
+  app.post(`${adminBase}/registrations/:id/cash`, adminLimiter, requirePayments, async (req, res) => {
     const id = Number(req.params.id);
     const admission = req.body?.admission === true;
     const certificate = req.body?.certificate === true;
@@ -720,7 +720,7 @@ export function registerFreeCourseRoutes(app, { pool, requireAdmin, adminLimiter
   });
 
   // Re-check payments where the student closed the browser before returning from shurjoPay
-  app.post(`${adminBase}/payments/reverify`, adminLimiter, requireAdmin, async (req, res) => {
+  app.post(`${adminBase}/payments/reverify`, adminLimiter, requirePayments, async (req, res) => {
     try {
       const { rows } = await pool.query(
         `SELECT * FROM fc_payments

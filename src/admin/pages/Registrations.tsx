@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BellRing, Download, RefreshCw } from 'lucide-react';
 import { verifyLink } from '../../app/lib/freeCourse';
 import { fmtDateTime, staffApi, staffFetch } from '../api';
+import { ReceiptModal } from './ReceiptModal';
 
 type Row = {
   key: string;
@@ -91,6 +92,7 @@ export function Registrations() {
   const [notice, setNotice] = useState('');
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [receipt, setReceipt] = useState<{ key?: string; registrationId?: number } | null>(null);
   const seen = useRef<Set<string> | null>(null);
   const filterKey = useRef('');
 
@@ -412,10 +414,20 @@ export function Registrations() {
                     )}
                   </td>
                   <td className="p-2">
-                    {r.kind === 'free' && r.free ? <FreePayment r={r} busy={busy} onCash={recordCash} onIssue={issueCertificate} onCopied={setNotice} /> : (
+                    {r.kind === 'free' && r.free ? (
+                      <>
+                        <FreePayment r={r} busy={busy} onCash={recordCash} onIssue={issueCertificate} onCopied={setNotice} />
+                        {(r.free.admissionPaid || r.free.certificatePaid) && (
+                          <button type="button" className="mt-1 text-xs font-semibold text-shonar underline" onClick={() => setReceipt({ registrationId: r.id })}>Receipt</button>
+                        )}
+                      </>
+                    ) : (
                       <>
                         <span className={`pill text-xs ${STATUS[r.status][1]}`}>{STATUS[r.status][0]}</span>
                         {r.certificateNo && <a className="mt-1 block font-mono text-xs text-shonar underline" href={certificateUrl(r.certificateNo)} target="_blank" rel="noreferrer">{r.certificateNo}</a>}
+                        {r.kind === 'order' && r.status === 'paid' && r.amount > 0 && (
+                          <button type="button" className="mt-1 block text-xs font-semibold text-shonar underline" onClick={() => setReceipt({ key: `o${r.id}` })}>Receipt</button>
+                        )}
                         {r.kind === 'order' && ['cash_due', 'pending', 'failed', 'cancelled'].includes(r.status) && (
                           <span className="mt-1.5 flex flex-wrap gap-1.5">
                             <button type="button" className="rounded-full bg-shonar px-2.5 py-1 text-xs font-semibold text-white hover:bg-shonar/90" onClick={() => confirmCash(r)} disabled={busy}>
@@ -445,6 +457,7 @@ export function Registrations() {
           </tbody>
         </table>
       </div>
+      {receipt && <ReceiptModal receiptKey={receipt.key} registrationId={receipt.registrationId} onClose={() => setReceipt(null)} />}
     </div>
   );
 }

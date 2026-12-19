@@ -2,7 +2,7 @@ import { Menu, X, GraduationCap, Phone, ChevronDown, Flame } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react';
 import { courseHref, useSiteData } from '../lib/siteData';
 import { useLocationKey } from '../lib/router';
-import { HELPLINE } from '../lib/freeCourse';
+import { useSiteSettings } from '../lib/siteSettings';
 
 // The course sections of the home page, grouped under "Courses"
 const courseLinks = [
@@ -28,6 +28,7 @@ export function Navigation() {
   const { offers, courses } = useSiteData();
   const dropdown = useRef<HTMLDivElement>(null);
   const liveOffers = offers.length;
+  const HELPLINE = useSiteSettings().helpline;
   useLocationKey();
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   const isActive = (href: string) => href.split('?')[0] === path;

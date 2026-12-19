@@ -21,6 +21,11 @@ import { FC_CONFIG, normalizePhone, regNo, issueCertificate, issueEnrollmentCert
 import { sha256, hashSecret, checkSecret, readCookie, makeCookie, HttpError } from './authUtil.js';
 import { courseCurrentBatch, courseBatch } from './batches.js';
 import { cleanEmail, maskEmail, sendMail, enrolledMail, pinByStaffMail, portalUrl } from './mailer.js';
+import { makeScopeGuard, staffScope, filterBatches } from './access.js';
+import { upcomingClasses } from './routine.js';
+import { attendanceByEnrollment, studentAttendance } from './attendance.js';
+import { studentNoticeSummary } from './notices.js';
+import { studentAssignmentSummary } from './assignments.js';
 
 export const LMS_RULES = {
   courseFiles: ['basic-computer-7d.json'],
@@ -635,6 +640,7 @@ async function enrollmentOverview(pool, enrollment) {
       day: m.day_no,
       titleBn: m.title_bn,
       titleEn: m.title_en,
+      topics: m.topics ? m.topics.split(',').map((t) => t.trim()).filter(Boolean) : [],
       unlocked: Boolean(m.unlocked),
       slides: m.slide_count,
       videos: videos.get(m.id)?.length || 0,
@@ -898,7 +904,17 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
       [req.student.phone]
     );
     const seen = new Set();
+    const upcoming = await upcomingClasses(pool, req.student.id).catch(() => []);
+    const [attendanceList, notices] = await Promise.all([
+      studentAttendance(pool, req.student.id).catch(() => []),
+      studentNoticeSummary(pool, req.student.id).catch(() => ({ unread: 0, latest: [] })),
+    ]);
+    const assignments = await studentAssignmentSummary(pool, req.student.id).catch(() => ({ todo: 0, graded: 0, next: [] }));
     res.json({
+      attendance: attendanceList.map((a) => ({ enrollmentId: a.enrollmentId, summary: a.summary })),
+      notices,
+      assignments,
+      upcomingClasses: upcoming,
       cashRequests: cash.rows.map((r) => ({ orderId: r.order_id, amount: Number(r.amount), batch: r.batch, createdAt: r.created_at, course: { title: r.title, titleBn: r.title_bn } })),
       student: {
         name: req.student.name,
@@ -1116,7 +1132,8 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
   // ---------- staff (admin key) ----------
 
   const admin = '/api/lms/admin';
-  const staff = [staffLimiter, requireStaff];
+  // Trainers limited to their assigned courses/batches (see access.js); admins and unassigned trainers see all
+  const staff = [staffLimiter, requireStaff, makeScopeGuard(pool)];
 
   async function courseBySlug(slug) {
     const { rows } = await pool.query('SELECT * FROM lms_courses WHERE slug = $1', [slug || 'basic-computer-7d']);
@@ -1205,13 +1222,14 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
 
     const byEnrollment = {};
     for (const a of attempts.rows) (byEnrollment[a.enrollment_id] ||= {})[a.module_id] = a;
+    const attendance = await attendanceByEnrollment(pool, students.rows.map((s) => s.enrollment_id).filter(Boolean)).catch(() => new Map());
     const dailyMax = modules.rows.filter((m) => m.quiz_kind === 'daily').reduce((s, m) => s + m.quiz_questions, 0);
     const finalModule = modules.rows.find((m) => m.quiz_kind === 'final');
 
     res.json({
       course: { id: course.id, slug: course.slug, title: course.title, titleBn: course.title_bn, builtin, status: course.status },
       batch,
-      batches: [...new Set([...(batch ? [batch] : []), ...batches.rows.map((r) => r.batch)])],
+      batches: filterBatches(await staffScope(pool, req), course.id, [...new Set([...(batch ? [batch] : []), ...batches.rows.map((r) => r.batch)])]),
       rules: LMS_RULES.marks,
       modules: modules.rows.map(({ content, ...m }) => ({ ...m, progress_total: progressTotal(content, m.slide_count, overviewVideos.get(m.id)) })),
       students: students.rows.map((s) => {
@@ -1222,6 +1240,7 @@ export function registerLmsRoutes(app, { pool, requireStaff }) {
         return {
           ...s,
           reg_no: s.registration_id ? regNo(s.registration_id) : null,
+          attendance: s.enrollment_id ? attendance.get(s.enrollment_id) ?? null : null,
           attempts: att,
           progress: progressByEnrollment[s.enrollment_id] || {},
           marks: {

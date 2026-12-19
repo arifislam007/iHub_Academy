@@ -2,8 +2,23 @@
 // every request also sends "X-Staff: 1" (required by the API for changes, blocks CSRF).
 import { apiBase } from '../app/lib/freeCourse';
 
-export type Role = 'admin' | 'trainer';
-export type StaffUser = { id: number; username: string; name: string; role: Role };
+/** accounts: payments only (registrations, dues, cash, money reports) */
+export type Role = 'admin' | 'trainer' | 'accounts';
+export type StaffAccess = { id: number; courseId: number; courseTitle: string; courseSlug: string; batch: string | null };
+
+export type StaffUser = {
+  id: number;
+  username: string;
+  name: string;
+  role: Role;
+  phone?: string | null;
+  email?: string | null;
+  photoUrl?: string | null;
+  /** Courses (and batches) assigned to a trainer; empty = sees every course */
+  access?: StaffAccess[];
+  /** True when the trainer only sees the courses in `access` */
+  limited?: boolean;
+};
 
 /** Fired when the staff session has ended, so the portal can show the login screen. */
 export const STAFF_EXPIRED = 'staff:session-expired';

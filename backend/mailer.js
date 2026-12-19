@@ -312,6 +312,58 @@ export function cashRequestMail({ name, courseTitle, batch, amount, orderId }) {
   };
 }
 
+/** A notice from the centre (plain text; line breaks kept). */
+export function noticeMail({ name, title, body, portalUrl }) {
+  const paras = String(body).split(/\n{2,}/).map((p) => esc(p).replace(/\n/g, '<br>'));
+  return {
+    subject: `নোটিশ: ${title}`,
+    html: layout(title, [`প্রিয় ${esc(name)},`, ...paras, button(portalUrl, 'লার্নিং পোর্টালে দেখুন')]),
+    text: asText(title, [`প্রিয় ${name},`, String(body), `পোর্টাল: ${portalUrl}`]),
+  };
+}
+
+/** Money receipt for one received payment (built by receipts.js). */
+export function receiptMail(r, { logoUrl = null } = {}) {
+  const tk = (n) => `৳${Number(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  const date = new Date(r.date).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const cell = 'padding:8px 10px;border-bottom:1px solid #e2e8e5';
+  const lines = [
+    ...r.items.map((i) => [`${i.labelBn} / ${i.label}`, tk(i.amount)]),
+    ...(r.discount > 0 ? [[`ছাড় / Discount${r.coupon ? ` (${r.coupon})` : ''}`, `−${tk(r.discount)}`]] : []),
+  ];
+  const details = [
+    ['রসিদ নং / Receipt no.', r.receiptNo],
+    ['তারিখ / Date', date],
+    ['নাম / Name', r.name],
+    ['মোবাইল / Phone', r.phone],
+    ['কোর্স / Course', r.courseBn],
+    ['ব্যাচ / Batch', r.batch],
+    ...(r.regNo ? [['রেজি. নং / Reg. no.', r.regNo]] : []),
+    ['পরিশোধ / Paid by', r.paidBy],
+    ...(r.trxId ? [['ট্রানজেকশন / Transaction ID', r.trxId]] : []),
+    ...(r.receivedBy ? [['গ্রহণকারী / Received by', r.receivedBy]] : []),
+  ];
+  const table = {
+    html: `<table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e2e8e5;border-radius:12px;margin:0 0 16px;font-size:14px">
+${details.map(([k, v]) => `<tr><td style="${cell};color:#4a5d57;width:42%">${esc(k)}</td><td style="${cell}">${esc(v)}</td></tr>`).join('')}
+</table>
+<table cellpadding="0" cellspacing="0" style="width:100%;border:1px solid #e2e8e5;border-radius:12px;margin:0 0 8px;font-size:14px">
+<tr style="background:#e7f3ee"><td style="${cell};font-weight:bold">বিবরণ / Description</td><td style="${cell};font-weight:bold;text-align:right">টাকা / Amount</td></tr>
+${lines.map(([k, v]) => `<tr><td style="${cell}">${esc(k)}</td><td style="${cell};text-align:right">${esc(v)}</td></tr>`).join('')}
+<tr><td style="padding:10px;font-weight:bold">মোট পরিশোধ / Total paid</td><td style="padding:10px;font-weight:bold;text-align:right;color:#0b6e4f;font-size:16px">${esc(tk(r.total))}</td></tr>
+</table>
+<p style="margin:0 0 16px;font-size:13px;color:#4a5d57">In words: <b>${esc(r.inWords)}</b></p>`,
+  };
+  const title = 'মানি রিসিপ্ট / Money Receipt';
+  return {
+    subject: `মানি রিসিপ্ট ${r.receiptNo} — ${tk(r.total)}`,
+    html: layout(title, [
+      ...(logoUrl ? [{ html: `<p style="margin:0 0 16px"><img src="${esc(logoUrl)}" alt="Sombhabona Innovation Hub" width="180" style="display:block;width:180px;max-width:100%;height:auto;border:0"></p>` }] : []),
+      `প্রিয় ${esc(r.name)},`, 'আপনার পরিশোধের জন্য ধন্যবাদ। নিচে আপনার মানি রিসিপ্ট দেওয়া হলো। লার্নিং পোর্টালে প্রোফাইলের “পেমেন্ট ইতিহাস” অংশ থেকেও রসিদটি দেখে প্রিন্ট করতে পারবেন।', table], `${esc(r.org.name)} · ${esc(r.org.address)}`),
+    text: asText(title, [`প্রিয় ${r.name},`, ...details.map(([k, v]) => `${k}: ${v}`), '', ...lines.map(([k, v]) => `${k}: ${v}`), `মোট পরিশোধ / Total paid: ${tk(r.total)}`, `In words: ${r.inWords}`]),
+  };
+}
+
 export function testMail() {
   const title = 'ইমেইল সেটিংস ঠিক আছে';
   return {

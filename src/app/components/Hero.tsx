@@ -1,7 +1,9 @@
 import { Download, Phone, ArrowRight, CheckCircle2, Users, Clock3, Sprout, BadgeCheck } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useSiteSettings } from '../lib/siteSettings';
 
 export function Hero() {
+  const site = useSiteSettings();
   const highlights = [
     'Hands-on classroom practice',
     'Career and freelancing support',
@@ -74,7 +76,7 @@ export function Hero() {
                 Explore courses
                 <ArrowRight size={18} />
               </a>
-              <a href="/sombhabona_courses.pdf" target="_blank" rel="noreferrer" className="brand-button-secondary px-7 py-3.5">
+              <a href={site.brochureUrl} target="_blank" rel="noreferrer" className="brand-button-secondary px-7 py-3.5">
                 <Download size={18} />
                 Download Brochure
               </a>
@@ -162,11 +164,11 @@ export function Hero() {
             </motion.div>
 
             <a
-              href="tel:01835350647"
+              href={`tel:${site.helpline}`}
               className="surface-card absolute -right-3 -top-5 hidden items-center gap-2 px-4 py-2.5 text-sm font-bold text-ink transition-colors hover:text-shonar md:flex"
             >
               <Phone size={16} className="text-shonar" />
-              01835350647
+              {site.helpline}
             </a>
           </motion.div>
         </div>

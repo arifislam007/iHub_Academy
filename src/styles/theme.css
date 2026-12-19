@@ -222,3 +222,38 @@
     @apply w-full rounded-xl border border-ink/15 bg-white px-4 py-3.5 text-ink placeholder:text-ink/55 transition-all focus:border-shonar focus:outline-none focus:ring-4 focus:ring-shonar/15;
   }
 }
+
+/* Money receipts (src/app/components/Receipt.tsx): the print copy sits straight under <body>.
+   While it is on the page, printing shows only the receipt. */
+.receipt-print-root {
+  display: none;
+}
+
+@media print {
+  body:has(> .receipt-print-root) > *:not(.receipt-print-root),
+  body.printing-receipt > *:not(.receipt-print-root) {
+    display: none !important;
+  }
+
+  .receipt-print-root {
+    display: block;
+    padding: 0;
+  }
+
+  body:has(> .receipt-print-root),
+  body.printing-receipt {
+    background: #fff !important;
+  }
+
+  .receipt-print-root .receipt-sheet {
+    max-width: none;
+    border-radius: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}

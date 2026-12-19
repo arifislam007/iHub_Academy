@@ -30,6 +30,8 @@ type AttemptCell = {
 };
 
 type StudentRow = {
+  /** Attendance so far (present + late count as attended; excused left out) */
+  attendance?: { present: number; late: number; absent: number; excused: number; total: number; percent: number | null } | null;
   registration_id: number | null;
   reg_no: string | null;
   name: string;
@@ -261,7 +263,10 @@ export function LmsAdmin({ view, isAdmin = false }: { view: 'schedule' | 'studen
   const approve = (s: StudentRow) =>
     run(async () => {
       const label = who(s);
-      const summary = `Quizzes ${s.marks.dailyScore}/${s.marks.dailyMax} (${s.marks.dailyScaled}/${data!.rules.dailyQuizzes}), final ${s.marks.finalScore ?? '—'} (${s.marks.finalScaled ?? '—'}/${data!.rules.finalExam})`;
+      const att = s.attendance;
+      // A warning only: approval is never blocked by attendance
+      const attLine = att && att.percent !== null ? `\nAttendance ${att.percent}% (${att.present + att.late} of ${att.present + att.late + att.absent} days)${att.percent < 75 ? ' — BELOW 75%' : ''}` : '';
+      const summary = `Quizzes ${s.marks.dailyScore}/${s.marks.dailyMax} (${s.marks.dailyScaled}/${data!.rules.dailyQuizzes}), final ${s.marks.finalScore ?? '—'} (${s.marks.finalScaled ?? '—'}/${data!.rules.finalExam})${attLine}`;
       let holderName: string | undefined;
       let completedOn: string | undefined;
       if (s.certificate_paid && !s.certificate_no) {

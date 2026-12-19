@@ -1,6 +1,10 @@
-import { Award, BookOpen, CheckCircle2, Clock, ExternalLink, GraduationCap, ShoppingBag, UserRound } from 'lucide-react';
+import { Award, Bell, BookOpen, CalendarClock, FileText, MessagesSquare, Pin, CheckCircle2, Clock, ExternalLink, GraduationCap, ShoppingBag, UserRound } from 'lucide-react';
 import { bn, type Me } from './api';
 import { Avatar, greeting } from './ui';
+import { bdDate, bnDayLabel, ClassRow } from './Routine';
+import { bnDateTime12 } from './Assignments';
+
+const bnDayShort = (iso: string) => { const d = new Date(new Date(iso).getTime() + 6 * 3600e3); return `${bn(d.getUTCDate())}/${bn(d.getUTCMonth() + 1)}`; };
 
 const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
 const bnDay = (iso: string) => {
@@ -49,6 +53,84 @@ export function LearningOverview({ me }: { me: Me }) {
           <span className="shrink-0 font-mono text-sm text-ink/70">রেজিস্ট্রেশন নম্বর {r.orderId}</span>
         </div>
       ))}
+
+      {/* Quick links (the phone tab bar only has room for the main pages) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { href: '#/assignments', label: 'অ্যাসাইনমেন্ট', icon: FileText, badge: me.assignments?.todo ?? 0 },
+          { href: '#/discussion', label: 'প্রশ্ন ও আলোচনা', icon: MessagesSquare, badge: 0 },
+          { href: '#/routine', label: 'ক্লাস রুটিন', icon: CalendarClock, badge: 0 },
+          { href: '#/notices', label: 'নোটিশ', icon: Bell, badge: me.notices?.unread ?? 0 },
+        ].map((l) => (
+          <a key={l.href} href={l.href} className="surface-card relative flex items-center gap-3 p-4 font-semibold hover:ring-2 hover:ring-shonar/30">
+            <l.icon className="h-5 w-5 text-shonar" aria-hidden="true" />
+            <span className="text-sm">{l.label}</span>
+            {l.badge > 0 && <span className="absolute right-3 top-3 rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">{bn(l.badge)}</span>}
+          </a>
+        ))}
+      </div>
+
+      {/* Assignments still to hand in */}
+      {(me.assignments?.next.length ?? 0) > 0 && (
+        <div className="surface-card p-5 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-bold"><FileText className="h-5 w-5 text-shonar" aria-hidden="true" /> জমা দেওয়া বাকি</h2>
+            <a href="#/assignments" className="text-sm font-semibold text-shonar underline">সব অ্যাসাইনমেন্ট</a>
+          </div>
+          <ul className="space-y-2">
+            {me.assignments!.next.map((a) => (
+              <li key={a.id}>
+                <a href={`#/assignment/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/10 p-3 text-sm hover:border-shonar/50">
+                  <span className="min-w-0 font-semibold">{a.title} <span className="font-normal text-ink/55">· {a.courseTitleBn}</span></span>
+                  {a.dueAt && <span className={`text-xs ${new Date(a.dueAt) < new Date() ? 'font-semibold text-red-700' : 'text-ink/60'}`}>শেষ সময় {bnDateTime12(a.dueAt)}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Notice board: newest notices, unread ones highlighted */}
+      {(me.notices?.latest.length ?? 0) > 0 && (
+        <div className="surface-card p-5 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Bell className="h-5 w-5 text-shonar" aria-hidden="true" /> নোটিশ
+              {me.notices!.unread > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{bn(me.notices!.unread)}টি নতুন</span>}
+            </h2>
+            <a href="#/notices" className="text-sm font-semibold text-shonar underline">সব নোটিশ</a>
+          </div>
+          <ul className="space-y-2">
+            {me.notices!.latest.map((n) => (
+              <li key={n.id}>
+                <a href="#/notices" className={`flex items-center gap-2 rounded-xl border p-3 text-sm hover:border-shonar/50 ${n.read ? 'border-ink/10' : 'border-sunrise bg-sunrise/10 font-semibold'}`}>
+                  {n.pinned && <Pin className="h-4 w-4 shrink-0 text-sunrise-deep" aria-label="পিন করা" />}
+                  <span className="min-w-0 flex-1 truncate">{n.title}</span>
+                  <span className="shrink-0 text-xs font-normal text-ink/55">{bnDayShort(n.publishAt)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Next classes (from the class routine) */}
+      {(me.upcomingClasses ?? []).length > 0 && (
+        <div className="surface-card p-5 sm:p-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-bold"><CalendarClock className="h-5 w-5 text-shonar" aria-hidden="true" /> আসন্ন ক্লাস</h2>
+            <a href="#/routine" className="text-sm font-semibold text-shonar underline">পুরো রুটিন</a>
+          </div>
+          <div className="space-y-2">
+            {me.upcomingClasses!.slice(0, 3).map((s) => (
+              <div key={s.id}>
+                <p className="mb-1 text-xs font-semibold text-ink/55">{bnDayLabel(bdDate(s.startsAt))}</p>
+                <ClassRow s={s} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Quick counts */}
       <div className="grid grid-cols-3 gap-3">
@@ -100,6 +182,10 @@ export function LearningOverview({ me }: { me: Me }) {
                       {s && (
                         <p className="mt-2 text-xs text-ink/60">
                           ক্লাসের কাজ {bn(s.itemsDone)}/{bn(s.itemsTotal)} · কুইজ {bn(s.quizzesDone)}/{bn(s.quizzesTotal)}
+                          {(() => {
+                            const att = me.attendance?.find((a) => a.enrollmentId === e.enrollmentId)?.summary;
+                            return att && att.percent !== null ? <> · উপস্থিতি <b className={att.percent >= 75 ? 'text-shonar' : 'text-red-700'}>{bn(att.percent)}%</b></> : null;
+                          })()}
                         </p>
                       )}
                     </a>

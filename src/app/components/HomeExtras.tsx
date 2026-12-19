@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BadgeCheck, ChevronDown, MessageCircle, Phone, Search } from 'lucide-react';
-import { HELPLINE, VERIFY_HASH } from '../lib/freeCourse';
-import { WHATSAPP_NUMBER } from '../lib/siteData';
+import { VERIFY_HASH } from '../lib/freeCourse';
+import { useSiteSettings } from '../lib/siteSettings';
 
 // Answers describe how the site and the learning portal actually work today
 const faqs = [
@@ -34,6 +34,9 @@ const faqs = [
 /** Home page: frequently asked questions and the certificate check. */
 export function HomeExtras() {
   const [no, setNo] = useState('');
+  const site = useSiteSettings();
+  const HELPLINE = site.helpline;
+  const WHATSAPP_NUMBER = site.whatsapp;
 
   const verify = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +85,7 @@ export function HomeExtras() {
 
           <div className="rounded-[2rem] bg-white p-6 ring-1 ring-ink/10 md:p-8">
             <h3 className="text-xl font-semibold text-ink">Still have a question?</h3>
-            <p className="mt-2 text-ink/70">Our admission team is available Saturday to Thursday, 9 AM to 6 PM.</p>
+            <p className="mt-2 text-ink/70">Our admission team is available {site.officeHours}.</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <a href={`tel:${HELPLINE}`} className="brand-button-primary px-5 py-2.5 text-sm"><Phone size={16} /> {HELPLINE}</a>
               {WHATSAPP_NUMBER && (
@@ -99,6 +102,9 @@ export function HomeExtras() {
 
 /** Phones: a call (or WhatsApp, once its number is set) button that stays in reach. */
 export function FloatingContact() {
+  const site = useSiteSettings();
+  const HELPLINE = site.helpline;
+  const WHATSAPP_NUMBER = site.whatsapp;
   const wa = Boolean(WHATSAPP_NUMBER);
   return (
     <a

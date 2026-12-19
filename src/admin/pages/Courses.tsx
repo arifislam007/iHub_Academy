@@ -21,11 +21,12 @@ type Day = {
   files: number;
   hasGuide: boolean;
   hasPractice: boolean;
+  topics?: string[];
 };
 
 type Detail = { course: CourseRow; days: Day[]; batches: { batch: string; n: number; is_current: boolean; admission_open: boolean; start_date: string | null }[] };
 
-type DayForm = { titleBn: string; titleEn: string; quizKind: QuizKind; quizQuestions: string; quizMinutes: string };
+type DayForm = { titleBn: string; titleEn: string; quizKind: QuizKind; quizQuestions: string; quizMinutes: string; topics?: string };
 
 const emptyDay: DayForm = { titleBn: '', titleEn: '', quizKind: 'none', quizQuestions: '10', quizMinutes: '10' };
 
@@ -253,6 +254,7 @@ function CourseDetail({
       quizKind: f.quizKind,
       quizQuestions: Number(f.quizQuestions),
       quizMinutes: Number(f.quizMinutes),
+      ...(dayForm.id ? { topics: f.topics ?? '' } : {}),
     };
     const ok = await run(
       () =>
@@ -400,6 +402,7 @@ function CourseDetail({
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">{d.titleEn}</p>
                     <p className="font-bangla text-sm text-ink/60">{d.titleBn}</p>
+                    {!!d.topics?.length && <p className="mt-1 flex flex-wrap gap-1">{d.topics.map((t) => <span key={t} className="rounded-full bg-cream px-2 py-0.5 text-xs text-ink/70 ring-1 ring-ink/10">{t}</span>)}</p>}
                     <p className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
                       <span className={`pill ${d.quizKind === 'none' ? 'bg-ink/5 text-ink/60' : 'bg-sunrise/30 text-ink'}`}>{quizLabel(d.quizKind, d.quizQuestions, d.quizMinutes)}</span>
                       {d.quizKind !== 'none' && <span className={`pill ${quizWarn ? 'bg-red-50 text-red-800' : 'bg-mint text-shonar'}`}><HelpCircle className="h-3 w-3" aria-hidden="true" />{d.questionCount} in bank</span>}
@@ -419,7 +422,7 @@ function CourseDetail({
                       type="button"
                       className="brand-button-secondary px-3 py-1.5 text-xs"
                       disabled={busy}
-                      onClick={() => setDayForm({ id: d.id, form: { titleBn: d.titleBn, titleEn: d.titleEn, quizKind: d.quizKind, quizQuestions: String(d.quizQuestions), quizMinutes: String(d.quizMinutes) } })}
+                      onClick={() => setDayForm({ id: d.id, form: { titleBn: d.titleBn, titleEn: d.titleEn, quizKind: d.quizKind, quizQuestions: String(d.quizQuestions), quizMinutes: String(d.quizMinutes), topics: (d.topics ?? []).join(', ') } })}
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                     </button>
@@ -475,6 +478,11 @@ function CourseDetail({
                   <input className="form-field" type="number" min={1} max={300} value={dayForm.form.quizMinutes} onChange={(e) => setDayForm({ ...dayForm, form: { ...dayForm.form, quizMinutes: e.target.value } })} />
                 </Field>
               </div>
+            )}
+            {dayForm.id && (
+              <Field label="Topics (optional, comma separated)">
+                <input className="form-field" value={dayForm.form.topics ?? ''} maxLength={300} placeholder="e.g. Files, Folders, Shortcuts" onChange={(e) => setDayForm({ ...dayForm, form: { ...dayForm.form, topics: e.target.value } })} />
+              </Field>
             )}
             {dayForm.form.quizKind !== 'none' && (
               <p className="text-xs text-ink/60">Each student gets this many questions picked at random from the bank (mixing easy, medium and hard). Add more questions than this so students get different sets.</p>

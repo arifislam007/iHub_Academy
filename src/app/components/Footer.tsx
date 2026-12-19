@@ -1,15 +1,15 @@
-import { MAP_URL } from '../lib/siteData';
-import { Facebook, Instagram, Linkedin, Twitter, Mail, Phone, MapPin, GraduationCap } from 'lucide-react';
-
-// Add each profile URL to show its icon in the footer
-const socials = [
-  { Icon: Facebook, label: 'Facebook', url: '' },
-  { Icon: Instagram, label: 'Instagram', url: '' },
-  { Icon: Linkedin, label: 'LinkedIn', url: '' },
-  { Icon: Twitter, label: 'Twitter', url: '' },
-].filter((s) => s.url);
+import { Facebook, Instagram, Linkedin, Youtube, Mail, Phone, MapPin, GraduationCap } from 'lucide-react';
+import { useSiteSettings } from '../lib/siteSettings';
 
 export function Footer() {
+  // Contact details and social links come from Settings › Site details (empty links are hidden)
+  const site = useSiteSettings();
+  const socials = [
+    { Icon: Facebook, label: 'Facebook', url: site.facebook },
+    { Icon: Instagram, label: 'Instagram', url: site.instagram },
+    { Icon: Youtube, label: 'YouTube', url: site.youtube },
+    { Icon: Linkedin, label: 'LinkedIn', url: site.linkedin },
+  ].filter((s) => s.url);
   return (
     <footer className="bg-ink px-4 pt-16 pb-8 text-white">
       <div className="section-shell">
@@ -50,15 +50,15 @@ export function Footer() {
             <ul className="space-y-3.5">
               <li className="flex items-start gap-3 text-white/70">
                 <MapPin size={18} className="mt-0.5 flex-shrink-0 text-sprout" />
-                <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className="text-sm transition-colors hover:text-white">Near Metro Pillar 304, Mirpur, Dhaka</a>
+                <a href={site.mapUrl} target="_blank" rel="noopener noreferrer" className="text-sm transition-colors hover:text-white">{site.addressShort}</a>
               </li>
               <li className="flex items-center gap-3 text-white/70">
                 <Phone size={18} className="flex-shrink-0 text-sprout" />
-                <a href="tel:01835350647" className="transition-colors hover:text-white">01835350647</a>
+                <a href={`tel:${site.helpline}`} className="transition-colors hover:text-white">{site.helpline}</a>
               </li>
               <li className="flex items-center gap-3 text-white/70">
                 <Mail size={18} className="flex-shrink-0 text-sprout" />
-                <a href="mailto:info@sombhabona.com" className="transition-colors hover:text-white">info@sombhabona.com</a>
+                <a href={`mailto:${site.email}`} className="transition-colors hover:text-white">{site.email}</a>
               </li>
             </ul>
           </div>

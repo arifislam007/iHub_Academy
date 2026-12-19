@@ -21,6 +21,7 @@ type LogRow = { id: number; to: string; kind: string; subject: string; status: '
 const KIND_LABEL: Record<string, string> = {
   test: 'Test',
   'cash-request': 'Cash payment request',
+  notice: 'Notice',
   purchase: 'Purchase confirmation',
   enrolled: 'Enrolled by staff',
   signup: 'Sign-up PIN',
@@ -29,6 +30,7 @@ const KIND_LABEL: Record<string, string> = {
   'pin-staff': 'New PIN from staff',
   'free-registered': 'Free course registration',
   'free-paid': 'Free course fee paid',
+  receipt: 'Money receipt',
 };
 
 const SECURITY = [
